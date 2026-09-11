@@ -458,7 +458,7 @@ The v3 additions are implemented in the CGNS library branch
 \texttt{CPEX45\_high\_order\_wip}: C API (\texttt{cgnslib.c/h}), internal
 readers (\texttt{cgns\_internals.c}), Fortran bindings (\texttt{cgns\_f.F90}),
 and \texttt{cgnscheck} validation (including a \texttt{-s} ``strict CPEX-0045''
-mode that enforces the order ranges of Section~\ref{sec:impl-spec}).  C and
+mode that applies the degree limits of Section~\ref{sec:impl-spec}).  C and
 Fortran test programs pass.  The Cartesian-modal \texttt{CharacteristicLength}
 on-disk node defined in Section~\ref{sec:filemap} is shipped together with the
 \texttt{cg\_sol\_characteristic\_length\_\{read,write\}} helpers in the same
@@ -871,11 +871,18 @@ derivation no longer has to be made independently by each implementer.
     sentence about falling back to ``constant per element'' is about a solution
     that declares no interpolation, and does not supply a default of~1 here.
 
-    v4 requires a \emph{writer} to provide a node for every (basic element type,
-    \texttt{SpatialDegree}, \texttt{TemporalDegree}) triplet arising among the
-    elements a block covers, and rejects the write otherwise.  A \emph{reader}
-    that meets such a file must report which of the several causes applies ---
-    no family binding, no family, no matching triplet --- and continue with
+    v4 requires a conformant \emph{file} to carry a node for every (basic element
+    type, \texttt{SpatialDegree}, \texttt{TemporalDegree}) triplet arising among
+    the elements a block covers; a file that omits one is non-conformant, and
+    \texttt{cgnscheck -s} reports it as an error.  The obligation is stated
+    against the file rather than against a particular library call because it
+    cannot be discharged at one: the MLL permits
+    \texttt{cg\_sol\_interpolation\_degree\_write} to precede the
+    \texttt{SolutionInterpolation\_t} nodes that satisfy it, so rejecting the
+    call would reject legal write orderings, and the earliest point at which the
+    question is decidable is when the file is complete.  A \emph{reader} that
+    meets such a file must report which of the several causes applies --- no
+    family binding, no family, no matching triplet --- and continue with
     field-length validation disabled; it must not reject the file, and must not
     assume a default count (Section~\ref{sec:ndofs}).
 
@@ -883,8 +890,8 @@ derivation no longer has to be made independently by each implementer.
     cannot be \emph{checked}, not that the arrays cannot be \emph{read}: their
     extents are on disk.  Refusing to open would strand data that earlier
     versions accepted, for no gain --- the same reasoning the Compatibility
-    section applies to \texttt{GridLocation}.  Rejecting on write is what keeps
-    new files well formed.  \textit{Impact:} none to conformant files.
+    section applies to \texttt{GridLocation}.  Validating the completed file is
+    what keeps new files well formed.  \textit{Impact:} none to conformant files.
 
   \item \CLARIFYIV{} \textbf{\texttt{IsoParametric} resolves per element, by exact
     element tag.}  v3 normalises the tag stored in a \texttt{SolutionInterpolation\_t}
@@ -1248,6 +1255,77 @@ derivation no longer has to be made independently by each implementer.
     available to producers serving mixed-version readers, which is to put
     high-order solutions in a linked file.  A CPEX is expected to state its
     compatibility position; v3 stated none.
+
+  \item \CLARIFYIV{} \SUPERSEDESIV{} \textbf{The prohibition on adding control points to
+    an \texttt{IsoParametric} mesh node is withdrawn, and the state change it forbade is
+    given its meaning.}  v3's Cross-Validation Rules require that
+    \texttt{cg\_element\_isoparametric\_write} ``must not be followed by
+    \texttt{cg\_element\_interpolation\_points\_write} on the same node''.  That rule cannot
+    be stated in terms of anything a file records.
+    Section~\ref{sec:element-interpolation} fixes the interpolation type of an
+    \texttt{ElementInterpolation\_t} as the presence or absence of its one optional array
+    --- absent $\Rightarrow$ \texttt{IsoParametric} --- and that encoding is total: there is
+    no third state for a \texttt{ParametricLagrange} node whose points have not been written
+    yet, because such a node \emph{is} an \texttt{IsoParametric} node.  The two writers the
+    rule distinguishes produce the same node, byte for byte --- in the reference
+    implementation \texttt{cg\_element\_isoparametric\_write} is a direct alias of
+    \texttt{cg\_element\_interpolation\_write}.  The forbidden sequence therefore yields a
+    file that is not merely conformant but indistinguishable from one written the approved
+    way, and the rule's only content is which of two synonymous function names the caller
+    reached for.  v4 withdraws it and states the positive rule instead: adding the array to
+    a node that has none changes that node's type from \texttt{IsoParametric} to
+    \texttt{ParametricLagrange}, and is permitted in \texttt{CG\_MODE\_MODIFY} --- which is
+    what that mode is for.
+
+    \textit{Why this is not the relaxation of a safety property.}  A cross-validation rule
+    earns its place by excluding a file a reader would have to reject: the modal-node rule
+    immediately above it does exactly that, and Section~\ref{sec:validation} names the file
+    it excludes.  This one excluded no file.  Enforcing it durably would mean recording the
+    writer's \emph{intent} --- not a property of the mesh, and not something
+    Section~\ref{sec:element-interpolation} stores --- so an implementation can honour it
+    only while the file stays open, a close and reopen leaving nothing to restore the
+    distinction from.  The asymmetry with \texttt{SolutionInterpolation\_t}, which does carry
+    an explicit \texttt{InterpolationType} child and for which the analogous rule would hold
+    for the life of the file, is what makes the mesh-side rule look enforceable when it is
+    not.
+
+    \textit{Impact:} no file changes and no API changes.  One writer call that v3 required to
+    be rejected now succeeds with a defined effect, and the session-scoped guard a reference
+    implementation needs in order to approximate the withdrawn rule --- together with the
+    in-memory flag it tests --- becomes dead code.
+    \textit{Why here rather than in a later proposal:} the rule is in the adopted text and is
+    unenforceable as written, so leaving it obliges every implementer to rediscover that
+    independently and decide privately how much of it to honour.
+
+  \item \CLARIFYIV{} \SUPERSEDESIV{} \textbf{The degree limits are separated into a
+    normative representability limit and an advisory plausibility warning.}
+    v3's \S Polynomial Degree and Geometric Order Limits states that the writer
+    ``accepts any value $\ge 0$'' and that \texttt{cgnscheck} reports a spatial degree
+    outside $[0,100]$, or a temporal degree outside $[0,10]$, as an \emph{error} in strict
+    mode.  Both halves are wrong, in opposite directions.
+
+    The writer half is too permissive.  A degree is only writable if it can be read back,
+    and no implementation can represent an arbitrary one: the degree-of-freedom count it
+    implies must fit the integer type the sizing API returns.  A reference implementation
+    that bounds the degree on read --- as this one does, at \texttt{CG\_MAX\_ORDER} ---
+    while accepting any value on write will emit files it cannot itself reopen, which the
+    adopted wording not only permits but prescribes.  v4 makes representability normative
+    and requires the two sides to agree.
+
+    The \texttt{cgnscheck} half is too strict.  $[0,100]$ and $[0,10]$ are engineering
+    heuristics; a degree above them is unusual, not non-conformant.  Reporting one as a
+    strict-mode error makes a conformance checker fail a file the standard permits, which
+    inverts what strict mode is for.  v4 keeps both ranges as warnings and forbids their
+    escalation.
+
+    \textit{Impact:} none to conformant files.  One writer call that v3 required to succeed
+    is now rejected --- writing a degree the implementation cannot read back --- and a file
+    that strict mode previously failed on a high-but-legal degree now passes.  No signature
+    and no on-disk encoding changes.
+    \textit{Why here rather than in a later proposal:} the two halves are jointly
+    inconsistent with any implementation that bounds the degree anywhere, so an implementer
+    must depart from the adopted text to ship a coherent library, and each will choose a
+    different bound and a different strictness in private.
 \end{itemize}
 
 \medskip
@@ -1331,12 +1409,27 @@ serendipity --- can be neither written nor read; (19)~the extent rule for an
 \texttt{ElementInterpolation\_t}, stated separately because the rule of
 clause~(14) is written in degrees a mesh node does not carry; (20)~the resolution
 rule for a family-level \texttt{IsoParametric} points read, which must report an
-ambiguity rather than pick a node; and (21)~two corrections to the Fortran
+ambiguity rather than pick a node; (21)~two corrections to the Fortran
 bindings section, whose optional-argument rule the bindings did not implement and
-whose stated justification for it was wrong.  The amendment adds no new
+whose stated justification for it was wrong; (22)~the withdrawal of the
+prohibition on adding \texttt{LagrangeControlPoints} to a node created by
+\texttt{cg\_element\_isoparametric\_write}, the two writers producing the same node
+and the forbidden sequence therefore yielding a file indistinguishable from a
+conformant one, replaced by a statement of what the addition means --- a change of
+that node's interpolation type, permitted in \texttt{CG\_MODE\_MODIFY}; and
+(23)~the separation of the solution-degree limits into a normative
+representability limit, which a writer and a reader must apply alike so that no
+implementation emits a file it cannot reopen, and the advisory $[0,100]$ and
+$[0,10]$ ranges, which \texttt{cgnscheck} reports as warnings and strict mode may
+not escalate, the adopted text having made the writer unbounded and the checker
+fail files the standard permits.  The
+amendment adds no new
 capability, no node type and no enumerator; clauses~(6) and~(11) change the
-on-disk layout, (11) alone removes API entries, and (15) and~(18) between them add
-four API entries and change one existing signature --- (15) because the one bulk
+on-disk layout, (11) alone removes API entries, (15) and~(18) between them add
+four API entries and change one existing signature, (22) lifts one writer
+restriction without changing any signature, and (23) tightens one writer bound
+and loosens one checker bound, likewise without changing any signature --- (15)
+because the one bulk
 array this standard introduces cannot otherwise be written from a partitioned
 run, and (18) because a capability the standard already grants cannot otherwise
 be exercised at all.
@@ -3474,13 +3567,29 @@ writers.
     tensor-product hexahedron, and \texttt{TETRA\_35}, the degree-4 tetrahedron with
     $\binom{4+3}{3} = 35$ nodes), per Section~\ref{sec:order-means-degree}.  This is the
     unrenamed, pre-existing element-type concept, not \texttt{SpatialDegree}.
-  \item \textbf{Solution spatial degree}: non-negative integer.  The library writer
-    (\texttt{cg\_sol\_interpolation\_degree\_write}) accepts any value $\ge 0$.
-    \texttt{cgnscheck} warns when the spatial degree falls outside the typical range
-    $[0,100]$, and in strict CPEX-0045 mode (\texttt{cgnscheck -s}) reports values outside
-    $[0,100]$ as errors.
-  \item \textbf{Solution temporal degree}: non-negative integer.  \texttt{cgnscheck}
-    warns when outside $[0,10]$; strict mode reports values outside $[0,10]$ as errors.
+  \item \textbf{Solution spatial degree}: non-negative integer.
+    \vfour{Two independent limits apply, and conflating them is an error.}
+
+    \vfour{\emph{Representability} is normative.  An implementation must reject a degree whose
+    degree-of-freedom count cannot be represented in the integer type its sizing API
+    returns (Section~\ref{sec:ndofs}); a count that overflows is a hard failure, not a
+    value to be truncated or wrapped.  An implementation may additionally cap the stored
+    degree: the reference implementation caps it at \texttt{CG\_MAX\_ORDER} $= 1000$, and
+    applies that cap symmetrically on write and on read, so a file recording a degree
+    outside $[0,1000]$ cannot be reopened by it.  A writer must not produce a file it
+    cannot itself read back, so the write-side and read-side bounds must agree.  Such a
+    cap is a cheap necessary condition and not a sufficient one --- a \texttt{HEXA\_8}
+    block at spatial and temporal degree $1000$ lies within it and still overflows --- so
+    the DOF-count check, not the cap, is the operative limit.}
+
+    \vfour{\emph{Plausibility} is advisory.  \texttt{cgnscheck} warns when the spatial degree
+    falls outside the typical range $[0,100]$.  This is an engineering heuristic, not a
+    conformance boundary: strict mode (\texttt{cgnscheck -s}) does \emph{not} escalate it
+    to an error, because a degree above $100$ yields a perfectly valid file and a
+    conformance checker must not fail a valid file.}
+  \item \textbf{Solution temporal degree}: non-negative integer,
+    \vfour{subject to the same two limits --- representable as above, and
+    \texttt{cgnscheck} warning, never erroring, outside the typical range $[0,10]$.}
   \item \textbf{No constraint couples the two.}  Any combination of a non-negative
     \texttt{SpatialDegree} and a non-negative \texttt{TemporalDegree} is valid.
 \end{itemize}
@@ -3834,8 +3943,16 @@ adopting the named family's nodes.
     parent \texttt{SolutionInterpolation\_t} has \texttt{InterpolationType} of
     \texttt{ParametricMonomialsPascal} or \texttt{CartesianMonomialsPascal} (modal nodes do not
     carry Lagrange points; coefficients must be written instead).
-  \item \texttt{cg\_element\_isoparametric\_write} must not be followed by
-    \texttt{cg\_element\_interpolation\_points\_write} on the same node.
+  \item \vfour{Adding a \texttt{LagrangeControlPoints} array to an
+    \texttt{ElementInterpolation\_t} node that has none is \emph{permitted} in
+    \texttt{CG\_MODE\_MODIFY}, and changes that node's interpolation type from
+    \texttt{IsoParametric} to \texttt{ParametricLagrange}
+    (Section~\ref{sec:element-interpolation}).  v3 forbade this when the node had been
+    created by \texttt{cg\_element\_isoparametric\_write}; that prohibition is withdrawn.
+    The node it produces is byte-identical to one written with the points supplied from
+    the outset, so no conformance property distinguishes the two, and the rule could only
+    ever have been stated in terms of which of two synonymous writers the caller happened
+    to call.}
   \item Re-writing an existing \texttt{LagrangeControlPoints}
     array requires the file to be opened in \texttt{CG\_MODE\_MODIFY}; in
     \texttt{CG\_MODE\_WRITE} the second write must be rejected.
@@ -4055,6 +4172,22 @@ validates the array, rather than silently reading as zero.
 
 The whole-array \texttt{cg\_sol\_characteristic\_length\_write} remains the
 simpler call for a serial writer and is unchanged.
+
+\paragraph{Why there is no parallel read counterpart.}
+The asymmetry is deliberate, and is recorded here because it reads as an
+oversight.  A partitioned \emph{write} of this array is impossible through the
+whole-array call, since no rank holds the whole array --- which is what earns
+\texttt{cgp\_sol\_characteristic\_length\_write\_data} its place in an amendment
+that otherwise adds no API.  A partitioned \emph{read} is under no such
+constraint: \texttt{cg\_sol\_characteristic\_length\_read} returns the whole
+array on every rank, and each rank then takes the factors for the elements it
+owns.  That is more data movement than a hyperslab read, but the array is
+\texttt{PhysDim} factors per cell against $N_\mathrm{DOFs}$ per cell for the
+field arrays it accompanies, so it is the smaller object by the interpolation
+degree's growth in every case the type is used for.  A hyperslab reader would be
+a performance addition, not an enabling one, and this amendment adds API only
+where a capability it already grants cannot otherwise be exercised at all.  It
+is left to a later proposal, where it can be argued on measurements.
 
 \end{v4block}
 

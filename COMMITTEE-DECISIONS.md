@@ -35,15 +35,16 @@ independently reasoned answer.
 
 ## A. Open decisions
 
-*None currently open — the four decisions below were settled at the
-2026-08-04 Steering Committee meeting. See the [meeting minutes](https://github.com/CGNS/CGNS/wiki/2026#2026-08-04).*
+*None currently open — D-01 through D-04 were settled at the 2026-08-04 Steering Committee
+meeting and have moved to section D. See the
+[meeting minutes](https://github.com/CGNS/CGNS/wiki/2026#2026-08-04).*
 
 ---
 
 ## B. Ballot items (`[NEW]` — require a vote)
 
-Six wire-format additions. Each needs a motion; D-01 and D-02 above determine the final
-wording of B-1 and B-2 respectively.
+Six wire-format additions. Each needs a motion; D-01 and D-02 (section D, decided
+2026-08-04) determine the final wording of B-1 and B-2 respectively.
 
 - **B-1** — `LagrangeControlPointDistribution_t` enum.
   Wording contingent on **D-01**.
@@ -230,6 +231,147 @@ gives $N_\mathrm{DOFs} = q+1$ per element by the general rule, with nothing spec
 Strict mode now errors outside $[0,100]$ rather than $[1,100]$, and no constraint couples the
 two orders. Needs matching changes in `cg_sol_interpolation_order_write` and `cgnscheck`.
 
+### C-09 — The `IsoParametric` mesh write prohibition is withdrawn as vacuous
+
+`DECIDED` (v4 draft; change-list item 22, motion clause 22). Found by an audit of the
+write-path guards in the reference implementation on `CPEX45_high_order_wip` (2026-09-11).
+
+v3's §Cross-Validation Rules (Writer) requires that `cg_element_isoparametric_write` "must not
+be followed by `cg_element_interpolation_points_write` on the same node." The rule cannot be
+stated in terms of anything a file records, and the draft now withdraws it.
+
+**Why it is vacuous.** §`ElementInterpolation_t` fixes the interpolation type as the presence
+or absence of the node's one optional array — absent ⇒ `IsoParametric` — and that encoding is
+*total*. There is no third state for "a `ParametricLagrange` node whose points have not been
+written yet," because such a node **is** an `IsoParametric` node. The two writers the rule
+distinguishes produce the same node byte for byte; in the reference implementation
+`cg_element_isoparametric_write` is a direct alias of `cg_element_interpolation_write` plus an
+in-memory flag. So the forbidden sequence yields a file indistinguishable from one written the
+approved way, and the rule's only content is which of two synonymous function names the caller
+reached for.
+
+**What replaces it.** The positive statement the rule was reaching for: adding the array to a
+node that has none changes that node's type from `IsoParametric` to `ParametricLagrange`, and
+is permitted in `CG_MODE_MODIFY` — which is what that mode is for.
+
+**Why not make it enforceable instead.** That was considered and rejected. Giving
+`ElementInterpolation_t` an explicit `InterpolationType` child — symmetric with
+`SolutionInterpolation_t`, which has one — would make the rule hold for the life of the file,
+but it would be storing the writer's *intent*, which is not a property of the mesh and which
+no reader needs in order to interpret the node. That is the shape of attribute D-01 declined
+to require, here in a stronger form: `ControlPointDistribution` at least describes the data,
+whereas this would describe only what its author meant to do next. It would also contradict
+§`ElementInterpolation_t`'s own "not stored explicitly as a child node" sentence and change the
+wire format of a node adopted in v2 — a large price for re-enabling a check that excludes no
+file.
+
+The asymmetry with `SolutionInterpolation_t` is what makes the mesh-side rule look enforceable
+when it is not, and it is worth stating plainly: on the solution side the type is explicit and
+durable, on the mesh side it is inferred and therefore session-scoped. Only the solution side
+could carry a rule of this kind.
+
+**Test of whether a cross-validation rule belongs.** The modal-node rule immediately above the
+withdrawn one excludes a file §Validation Requirements names as rejectable. This one excluded
+no file. That is the distinction worth keeping in mind if a similar rule is proposed again.
+
+**Implementation consequence.** The reference implementation's session-scoped guard in
+`cg_element_interpolation_points_write`, and the in-memory `isoparametric` flag it tests
+(reset to 0 on every read, since the file holds nothing to restore it from), become dead code
+and should be removed on `CPEX45_high_order_wip`.
+
+### C-10 — Degree limits split into normative representability and advisory plausibility
+
+`DECIDED` (v4 draft; change-list item 23, motion clause 23). Found by an audit of the
+degree-range checks in the reference implementation on `CPEX45_high_order_wip` (2026-09-11).
+**Supersedes the final paragraph of C-08**, which set strict mode to error outside $[0,100]$.
+
+v3's §Polynomial Degree and Geometric Order Limits says the writer "accepts any value ≥ 0",
+and that `cgnscheck -s` reports a spatial degree outside $[0,100]$, or a temporal degree
+outside $[0,10]$, as an **error**. Both halves are wrong, in opposite directions, and they are
+jointly unimplementable by any library that bounds the degree anywhere.
+
+**The writer half is too permissive.** A degree is writable only if it can be read back. The
+reference implementation already rejects a stored degree outside $[0, `CG_MAX_ORDER`]$ (=1000)
+*on read*, in `cgi_read_sol` and `cgi_read_solution_interpolation` — pre-existing, committed
+code. Following the adopted text literally therefore makes the library emit files it cannot
+itself reopen. Verified empirically: writing spatial degree 1500 through the raw `cgio` layer
+produces a file whose `cg_open` fails with "out of valid range [0, 1000]". v4 makes
+representability normative and requires the write-side and read-side bounds to agree.
+
+Note the cap is a *necessary, not sufficient* condition: `HEXA_8` at spatial = temporal = 1000
+is inside $[0,1000]$ and still overflows the `int` DOF count. The DOF-count overflow check is
+the operative limit; the cap is a cheap pre-filter. The standard had no text on integer
+overflow at all — confirmed, the word appears five times and every one is floating-point.
+
+**The `cgnscheck` half is too strict.** $[0,100]$ and $[0,10]$ are engineering heuristics. A
+degree above them is unusual, not non-conformant, and failing such a file inverts what a
+conformance checker is for. v4 keeps both as warnings in all modes and forbids escalation.
+
+**Implementation consequence.** `cg_sol_interpolation_degree_write` gains the upper bound
+(it had only a negative check); `cgnscheck` gains a two-tier check — error outside
+$[0, `CG_MAX_ORDER`]$, warning outside $[0,100]$/$[0,10]$, never escalating the latter. The
+error tier is unreachable in practice and kept only as defense in depth: `cgnscheck` obtains
+the degrees from `cg_sol_interpolation_degree_read`, so `cg_open` has already applied the same
+bound — verified empirically, and the `cg_open` diagnostic already names the degree and the
+range, so no diagnostic quality is lost.
+
+### C-11 — D-03's order→degree rename is complete in the implementation
+
+`DECIDED` (no spec change; closes the dangling follow-up in D-03). 2026-09-11.
+
+D-03 adopted the rename on 2026-08-04 and recorded that the implementation still used the old
+names, "see the open follow-up item." No such item was ever written — the reference was the
+only trace of it anywhere in this file's history — so the rename was applied to the on-disk
+node names and the public function names and then stopped there. This entry closes it.
+
+**What was already done** (verified, not assumed): every on-disk name and every public
+function name. The spec side is clean too — every residual `SpatialOrder`/`TemporalOrder` in
+the `.tex` is either inside a `v2quote` (correctly preserved verbatim) or is text *describing*
+the rename. `cgns_internals.c` and `cgns_f.F90` had no stale names.
+
+**What was left, and is now done:** user-facing strings and doxygen still said "order", and
+several named `SpatialOrder`/`TemporalOrder` as if they were current on-disk nodes — including
+a `cgnscheck` error message and two `cgi_error()` strings. ~70 lines across `cgnslib.c`,
+`cgnslib.h`, `cgns_internals.c`, `cgnscheck.c` and `test_error_handling.c`. Two deliberate
+exclusions, both verified against the spec:
+
+- **Geometric element order stays "order."** §Polynomial Degree and Geometric Order Limits
+  calls it "the unrenamed, pre-existing element-type concept, not `SpatialDegree`," so
+  `cg_npe_ho`'s `order` argument and `CG_MAX_ORDER` keep their names. (`cg_npe` is also
+  already released, so its signature is fixed regardless.)
+- **One verbatim v2 quotation kept**, in `cgnslib.h`'s §3.2.5-vs-§5.3 storage note, on the
+  same principle the spec's own `v2quote` blocks follow.
+
+**On D-03's `sd`/`td`.** D-03 records the renamed scalar arguments as `sd`/`td`. That spelling
+never reached the spec — it has **zero** occurrences of either, showing only positional call
+examples — and the implementation uses `spatialDegree`/`temporalDegree`, which is more
+descriptive and contradicts no normative text. Keeping the implementation's spelling. Noting
+it here so the difference is not rediscovered later and mistaken for a divergence.
+
+Separately, the family-level functions take `os`/`ot`, and **the spec uses those same names**
+(§API tables: "`os` Spatial interpolation degree"), so spec and implementation already agree.
+
+### C-12 — No parallel `CharacteristicLength` read counterpart in v4
+
+`DECIDED` (v4 draft; documentation only — no new change-list item or motion clause, since it
+explains the scope of the existing item that adds the parallel writer). 2026-09-11.
+
+An implementation review flagged the missing `cgp_sol_characteristic_length_read_data` as an
+API asymmetry. It is deliberate, and §`CharacteristicLength` in parallel now says so, because
+it reads as an oversight and will otherwise be re-raised every review.
+
+A partitioned **write** through the whole-array call is *impossible* — no rank holds the whole
+array — which is what earns `cgp_sol_characteristic_length_write_data` its place in an
+amendment that otherwise adds no API. A partitioned **read** is under no such constraint:
+`cg_sol_characteristic_length_read` returns the whole array on every rank and each takes its
+own elements' factors. More data movement than a hyperslab read, but the array is `PhysDim`
+factors per cell against $N_\mathrm{DOFs}$ per cell for the field arrays it accompanies — the
+smaller object, by the interpolation degree's growth, in every case the type is used for.
+
+So a hyperslab reader is a *performance* addition, not an *enabling* one, and v4's stated rule
+for touching the API is "a capability the standard already grants cannot otherwise be exercised
+at all." Deferred to a later proposal where it can be argued on measurements.
+
 ---
 
 ## Naming note
@@ -248,7 +390,7 @@ current spelling would misrepresent what was decided and under what name.
 v3.0 was adopted 2026-08-04 and tagged `v3.4`. Version 4 is a **corrections**
 amendment: it adds no capability, no node type and no enumerator. It touches the
 API in three places — two entries added and one existing signature changed, in
-items 17 and 21, each argued at its point of use. The twenty-four items are in
+items 17 and 21, each argued at its point of use. The twenty-three items are in
 the amendment package at the front of
 `CPEX-0045-high-order-interpolation.tex`.
 
@@ -632,6 +774,11 @@ throughout `CPEX-0045-high-order-interpolation.tex` (§Conventions rewritten; a 
 `[NEW]` change-list item added recording the rename and its rationale) — **not yet
 applied to the `CPEX45_high_order_wip` implementation**, which still uses the old
 names; see the open follow-up item.
+
+**Follow-up closed (2026-09-11).** The follow-up item this sentence points at was never
+actually written — this dangling reference was its only trace in the file's history, which
+is why the rename stalled half-applied. It is now closed by **C-11**; the implementation
+carries the rename in full.
 
 ---
 
