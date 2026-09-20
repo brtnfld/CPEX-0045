@@ -1024,6 +1024,22 @@ derivation no longer has to be made independently by each implementer.
     several decisions in this document --- the missing thing is not the data but
     the description of the space it lives in.  No normative content.
 
+  \item \SUPERSEDESIV{} \textbf{\texttt{FlowSolution\_t}'s \texttt{DataSize()}
+    states the field-array rank and carries the interpolation case.}
+    v3 gave the high-order length rule $L = \sum_e N_\mathrm{DOFs}(e)$ in prose and
+    left the structure function untouched, so the normative \texttt{DataSize()}
+    still yielded \texttt{ListLength} for a high-order block.  An implementation
+    following the function rejects a file this standard declares conformant, which
+    is what the current library does.
+
+    v4 replaces the function with a \texttt{DataDimension()}/\texttt{DataSize()}
+    pair.  This also closes an inherited defect the high-order case makes acute ---
+    the declared rank was \texttt{IndexDimension} while the assigned length was a
+    scalar, a form no rank-3 array satisfies --- by adopting the rank
+    \texttt{ZoneSubRegion\_t} has always declared.  \texttt{Rind}'s inertness under
+    a point set now follows from the clause order rather than from implementation
+    convention.
+
   \item \NEWIV{} \textbf{A ranged writer for \texttt{CharacteristicLength}.}
     The scale factors are per-element data --- \texttt{PhysDim} values per cell in
     the per-axis encoding, the same order of magnitude as a solution field --- but
@@ -2911,7 +2927,7 @@ GridLocation\_t GridLocation ;                                 \textrm{(o/d)}\\
 Rind\_t<IndexDimension> Rind ;                                 \textrm{(o/d)}\\
 IndexRange<IndexDimension> PointRange ;                        \textrm{(o)}\\
 IndexArray<IndexDimension, ListLength[], int> PointList ;      \textrm{(o)}\\
-List( DataArray\_t<DataType, IndexDimension, DataSize[]>\\
+List( DataArray\_t<DataType, \textcolor{red}{DataDimension}, DataSize[]>\\
 \quad\quad DataArray1 ... DataArrayN ) ;                       \textrm{(o)}\\
 DataClass\_t DataClass ;                                       \textrm{(o)}\\
 DimensionalUnits\_t DimensionalUnits ;                         \textrm{(o)}\\
@@ -2942,6 +2958,58 @@ narrower than the v2 wording's \emph{type of interpolation} phrasing suggests, a
 not be read as a fallback for a high-order block whose declared
 \texttt{SolutionInterpolation\_t} cannot be resolved --- that distinct case is normative
 in Section~\ref{sec:ndofs}, which explicitly forbids assuming any default count there.
+
+\begin{v4block}
+\paragraph{\vfourmark Structure functions \texttt{DataDimension()} and \texttt{DataSize()}.}
+This standard replaces \texttt{FlowSolution\_t}'s \texttt{DataSize()} with the
+pair below.  The field-array rank becomes a structure function, so that a block
+sized by a point set or by interpolation degrees of freedom declares rank~1 as
+\texttt{ZoneSubRegion\_t} already does, and \texttt{DataSize()} gains the
+interpolation clause.  The remaining clauses are the v2 text unchanged.
+
+\begin{lstlisting}[numbers=none]
+FUNCTION DataDimension()
+  Return value: int
+  Dependencies: IndexDimension, InterpolationDegrees, PointRange, PointList
+
+  if (InterpolationDegrees is present) or
+     (PointRange/PointList is present) then
+    { DataDimension = 1 ; }
+  else
+    { DataDimension = IndexDimension ; }
+
+FUNCTION DataSize()
+  Return value: one-dimensional int array of length DataDimension
+  Dependencies: DataDimension, IndexDimension, VertexSize[], CellSize[],
+                GridLocation, Rind, ListLength, NDOFs()
+
+  if (InterpolationDegrees is present) then
+    { DataSize[1] = SUM over e in E of NDOFs(e) ; }
+  else if (PointRange/PointList is present) then
+    { DataSize[1] = ListLength ; }
+  else if (Rind is absent) then
+    { if (GridLocation = Vertex) or (GridLocation is absent) then
+        { DataSize[] = VertexSize[] ; }
+      else if (GridLocation = CellCenter) then
+        { DataSize[] = CellSize[] ; } }
+  else if (Rind is present) then
+    { if (GridLocation = Vertex) or (GridLocation is absent) then
+        { DataSize[] = VertexSize[] + [a + b,...] ; }
+      else if (GridLocation = CellCenter) then
+        { DataSize[] = CellSize[] + [a + b,...] ; } }
+\end{lstlisting}
+
+\noindent $\mathcal{E}$ is the element set of Section~\ref{sec:on-disk-layout} and
+$N_\mathrm{DOFs}(e)$ the per-element count of Section~\ref{sec:ndofs}.  The
+interpolation clause keys on \texttt{InterpolationDegrees} rather than on
+\texttt{GridLocation = InterpolationPoints}, so that it also governs the
+\texttt{CellCenter} files of earlier drafts that the library accepts.
+
+\texttt{DiscreteData\_t}'s \texttt{DataSize()} remains defined by reference to
+this one, less the interpolation clause: that node carries no
+\texttt{InterpolationDegrees} child and does not use
+\texttt{GridLocation = InterpolationPoints}.
+\end{v4block}
 
 \noindent\textbf{Implementation note 1 --- Accessor functions.}
 The \texttt{InterpolationDegrees} child is read and written through
@@ -4064,14 +4132,15 @@ value is accepted --- which is precisely why conformance is the writer's respons
 \texttt{GridLocation\_t = InterpolationPoints} is valid only on \texttt{FlowSolution\_t} nodes.
 \texttt{ArbitraryGridMotion\_t}, \texttt{DiscreteData\_t} \vfour{and
 \texttt{ZoneSubRegion\_t}} nodes must not use this location.
-\vfour{The exclusion of \texttt{DiscreteData\_t} and \texttt{ZoneSubRegion\_t} is
-a deliberate scope limit rather than an oversight, and it has a consequence worth
-stating: derived quantities --- gradients, sensors, wall distance --- have no
-high-order representation under this version, and a code needing them must either
-carry them at reduced order or wait for a later extension.  The two nodes are
-excluded because neither is sized by the location domain the way a
-\texttt{FlowSolution\_t} is, so the length rule of
-Section~\ref{sec:on-disk-layout} has nothing to attach to.}
+\vfour{The exclusion is a scope limit rather than an oversight.  The sizing chain
+of Section~\ref{sec:ndofs} begins at \texttt{InterpolationDegrees}, which this
+standard places on \texttt{FlowSolution\_t}; neither of the other two nodes
+carries one, and this version defines no rule by which either derives one.  An
+extension adding high-order discrete or subregion data gives the node its own
+\texttt{InterpolationDegrees} child.  The consequence is worth stating: derived
+quantities --- gradients, sensors, wall distance --- have no high-order
+representation under this version, and a code needing them carries them at
+reduced order until then.}
 \vfour{Neither may a \texttt{Structured} zone: the sizing rule is defined over an
 element list, which such a zone does not have, and \texttt{InterpolationDegrees} is
 recognised only for \texttt{Unstructured} zones (Section~\ref{sec:on-disk-layout}).
