@@ -372,6 +372,63 @@ So a hyperslab reader is a *performance* addition, not an *enabling* one, and v4
 for touching the API is "a capability the standard already grants cannot otherwise be exercised
 at all." Deferred to a later proposal where it can be argued on measurements.
 
+### C-13 — 2026-12-02 implementation review
+
+`DECIDED` (v4 draft; editorial and implementation-recording, no new change-list item).
+2026-12-02. An implementation review of `CPEX45_high_order_wip` found places where the spec
+was silent or contradicted itself, and the implementation had to choose. The choices are now
+written into the spec where each belongs.
+
+- **`UserDefined`/`Null` `InterpolationType` leaves `N_DOFs` undefined.** §ndofs defines the
+  count for the four named types only. A reader reports such a node as a named cause and
+  continues with field-length validation disabled; a field write that needs its count is
+  rejected. Same treatment as an unresolved triplet (§"When no `SolutionInterpolation_t`
+  resolves").
+- **Writer obligation for a missing `SolutionInterpolation_t`.** Item 8 put the obligation on
+  the finished file; §ndofs said "a write that cannot resolve one must be rejected". Both now
+  say what the library does: the family nodes and `InterpolationDegrees` may be written in any
+  order, but the *field* write (`cg_field_write`, `cgp_field_write` and their partial and
+  general variants) is rejected, naming the cause, when a covered element's basis cannot be
+  resolved, since it cannot size the array otherwise. `cgnscheck -s` covers a file finished
+  without a field array.
+- **`IsoParametric` points read with a disagreeing stored degree.** §Resolving `IsoParametric`
+  (b) has a reader ignore the stored `SpatialDegree` and warn. The library does, except that
+  `cg_solution_interpolation_points_read` refuses (`CG_ERROR`) when the resolved mesh node
+  has *more* points than `cg_solution_lagrange_interpolation_size(type, os, ot)` gives, since
+  a caller that sized buffers from the stored degree would be overrun.
+  `cg_solution_interpolation_npoints_read` now resolves `IsoParametric` and returns the mesh
+  node's count; it is the documented sizing call. Informative note added at the points-read
+  paragraph. The Error-Code Semantics table now gives the full outcome: `CG_OK` when exactly
+  one `ElementInterpolation_t` shares the basic tag and stores points, `CG_NODE_NOT_FOUND`
+  when none does or that one is itself `IsoParametric`, `CG_ERROR` when several do. Item 24's
+  "`CG_ERROR` … otherwise" was narrowed to the several-share case to match.
+- **`TemporalDegree ≠ 0` on an `IsoParametric` node.** Writer rejects; reader warns. It is
+  not on the reader-reject list, and is not added to it.
+- **`CartesianMonomialsPascal` on `CellDimension ≠ PhysDim`.** Writer rejects; the library
+  reader warns; `cgnscheck` errors under `-s` and warns otherwise.
+- **`CharacteristicLength` "absent otherwise".** The library writers refuse the array unless
+  the solution has `InterpolationDegrees` and the zone family has a
+  `CartesianMonomialsPascal` `SolutionInterpolation_t` at those degrees, so both must be
+  written first. `cgnscheck` reports a present array otherwise (error under `-s`).
+- **`MonomialCoefficients` carve-out.** A withdrawn `MonomialCoefficients` child of a
+  `SolutionInterpolation_t` is ignored with a warning on read, per item 11's "read by ignoring
+  it"; §Reader validation now says so. On an `ElementInterpolation_t` it is still rejected.
+  §Cross-Validation Rules (Writer) no longer tells a modal writer to write coefficients
+  instead.
+
+**Corrections to counts and figures, same pass.** The package has twenty-five items, not
+twenty-four; the intro's grouping is 1–6, 7–20, 21–25, and its API references are now items 4,
+11, 18 and 22. The motion had no clause adopting item 17 (`DataDimension()`/`DataSize()`); one
+is added as clause (15), so the later clauses move up by one — C-09's "motion clause 22" is
+now clause 23 and C-10's "motion clause 23" is now clause 24. The Warp & Blend displacements
+are restated in the bi-unit frame in which the 10⁻⁸ tolerance is defined (Hesthaven–Warburton
+construction, largest node displacement between the tabulated α and α = 0): `TRI` 7.22×10⁻⁵ /
+7.69×10⁻⁴ / 3.05×10⁻² at p = 4 / 5 / 10, `TETRA` 7.92×10⁻⁵ / 1.43×10⁻² / 1.82×10⁻². The
+earlier 6×10⁻⁵ at p = 4 was the equilateral-frame figure (5.6×10⁻⁵ for both). α is inert at
+p ≤ 3 for `TRI` as well as `TETRA` — at p = 3 the single interior node is the centroid, where
+the warp vanishes (computed displacement 1.4×10⁻¹⁷ with α = 1.4152). The conclusion stands:
+the ambiguity reaches geometric degree 4, `TRI_15` and `TETRA_35`.
+
 ---
 
 ## Naming note
@@ -389,10 +446,13 @@ current spelling would misrepresent what was decided and under what name.
 
 v3.0 was adopted 2026-08-04 and tagged `v3.4`. Version 4 is a **corrections**
 amendment: it adds no capability, no node type and no enumerator. It touches the
-API in three places — two entries added and one existing signature changed, in
-items 17 and 21, each argued at its point of use. The twenty-three items are in
-the amendment package at the front of
-`CPEX-0045-high-order-interpolation.tex`.
+API in a bounded way — four entries added (three in item 18, one in item 22), two
+removed (item 11), and four existing signatures changed (three in item 4, one in
+item 22), each argued at its point of use. The twenty-five items are in the
+amendment package at the front of `CPEX-0045-high-order-interpolation.tex`.
+(Counts corrected 2026-12-02; see C-13. The per-item notes below keep the
+numbering in force when they were written; in the current package their item 15
+is item 20, and their items 20–24 are items 21–25.)
 
 Items 1–6 came out of implementing v3. **Items 7–19 came out of a later audit
 (2026-08-06)** against `origin/CPEX45_high_order_wip` and the released
@@ -526,13 +586,19 @@ until the text states them.
 
 **Correction to item 5's risk statement.** It put the range where the Warp\&Blend
 α is inert at "degrees ≤ 3 … which covers every geometric order `ElementType_t`
-can express". Both halves were wrong: α is inert at p ≤ 2 for `TRI` and p ≤ 3 for
-`TETRA` (per the table's own caption), and `ElementType_t` reaches geometric
-degree 4 (`TRI_15`, `TETRA_35`), where α is 0.1001/0.1002 and the displacement is
-6×10⁻⁵ — four orders above the 10⁻⁸ tolerance the item fixes. The ambiguity does
-reach mesh control points. Corrected in the package.
+can express". Both halves were wrong: α is inert at p ≤ 3 for both `TRI` and
+`TETRA` (for `TRI` at p = 3 the one interior node is the centroid, where the warp
+vanishes, so the tabulated 1.4152 has no effect), and `ElementType_t` reaches
+geometric degree 4 (`TRI_15`, `TETRA_35`), where α is 0.1001/0.1002 and the
+largest node displacement against α = 0 is 7.2×10⁻⁵ (`TRI`) and 7.9×10⁻⁵
+(`TETRA`) in the bi-unit reference frame in which the tolerance is defined —
+nearly four orders above the 10⁻⁸ tolerance the item fixes. The ambiguity does
+reach mesh control points. Corrected in the package. (This paragraph first gave
+"p ≤ 2 for `TRI`" and "6×10⁻⁵ — four orders", mixing an equilateral-frame
+figure into a bi-unit tolerance; corrected 2026-12-02, see C-13.)
 
-**Item 6 changes the on-disk layout** — the only one that does. It relocates
+**Item 6 changes the on-disk layout** — one of two that do, item 11's withdrawal
+of `MonomialCoefficients` being the other (corrected 2026-12-02). It relocates
 `CharacteristicLength` out of the `FlowSolution_t` field list into a normative
 `InterpolationMetadata` container. It is filed as a correction rather than a
 capability because it removes a node from where v3 put it and adds nothing, and
