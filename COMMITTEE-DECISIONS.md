@@ -392,10 +392,10 @@ written into the spec where each belongs.
   resolved, since it cannot size the array otherwise. `cgnscheck -s` covers a file finished
   without a field array.
 - **`IsoParametric` points read with a disagreeing stored degree.** §Resolving `IsoParametric`
-  (b) has a reader ignore the stored `SpatialDegree` and warn. The library does, except that
-  `cg_solution_interpolation_points_read` refuses (`CG_ERROR`) when the resolved mesh node
-  has *more* points than `cg_solution_lagrange_interpolation_size(type, os, ot)` gives, since
-  a caller that sized buffers from the stored degree would be overrun.
+  (b) has a reader ignore the stored `SpatialDegree` and warn; the library does exactly that,
+  in both directions. (A first cut refused a mesh node with *more* points than the stored
+  degree implies, to protect callers sizing buffers from the degree; dropped, since no such
+  caller exists and the spec's rule is unconditional.)
   `cg_solution_interpolation_npoints_read` now resolves `IsoParametric` and returns the mesh
   node's count; it is the documented sizing call. Informative note added at the points-read
   paragraph. The Error-Code Semantics table now gives the full outcome: `CG_OK` when exactly
@@ -410,9 +410,11 @@ written into the spec where each belongs.
   the solution has `InterpolationDegrees` and the zone family has a
   `CartesianMonomialsPascal` `SolutionInterpolation_t` at those degrees, so both must be
   written first. `cgnscheck` reports a present array otherwise (error under `-s`).
-- **`MonomialCoefficients` carve-out.** A withdrawn `MonomialCoefficients` child of a
-  `SolutionInterpolation_t` is ignored with a warning on read, per item 11's "read by ignoring
-  it"; §Reader validation now says so. On an `ElementInterpolation_t` it is still rejected.
+- **`MonomialCoefficients` on read.** Item 11 said a pre-release file carrying one "is read by
+  ignoring it", while §Reader validation required rejecting it. Resolved in favour of
+  rejection: nothing was released, so there are no such files to accommodate, and one rule
+  for every unrecognised array name is simpler. Item 11's sentence is removed. (A first cut
+  went the other way and added a carve-out; withdrawn.)
   §Cross-Validation Rules (Writer) no longer tells a modal writer to write coefficients
   instead.
 

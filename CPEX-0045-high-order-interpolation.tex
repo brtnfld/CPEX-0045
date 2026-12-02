@@ -967,8 +967,8 @@ derivation no longer has to be made independently by each implementer.
     \texttt{cg\_solution\_interpolation\_coefficients\_\{read,write\}} go with the
     node.  \texttt{cg\_solution\_monomial\_size} stays --- it returns the modal
     degree-of-freedom count, which item~7 needs.  No file loses data, since the
-    array never carried any; a pre-release file containing one is read by ignoring
-    it.  Modal \emph{solution} data is untouched: it lives, as always, in the
+    array never carried any.  A \texttt{MonomialCoefficients} child is now
+    rejected like any other unrecognised array name.  Modal \emph{solution} data is untouched: it lives, as always, in the
     \texttt{FlowSolution\_t} field arrays.
 
   \item \CLARIFYIV{} \textbf{\texttt{InterpolationType\_t} is defined as an
@@ -4025,13 +4025,10 @@ A conforming reader must reject:
     order of these very points;}
   \item \vfour{any \texttt{DataArray\_t} child of a \texttt{SolutionInterpolation\_t}
     or \texttt{ElementInterpolation\_t} named anything other than
-    \texttt{LagrangeControlPoints}, with one exception: a
-    \texttt{MonomialCoefficients} child of a \texttt{SolutionInterpolation\_t},
-    which is withdrawn because modal bases store no array
-    (Section~\ref{sec:no-monomial-coeff}), is ignored with a warning rather than
-    rejected, since a pre-release file carrying one loses nothing by it.  On an
-    \texttt{ElementInterpolation\_t} it is rejected like any other name, mesh
-    interpolation being nodal only (Section~\ref{sec:element-interpolation});}
+    \texttt{LagrangeControlPoints} --- in particular a \texttt{MonomialCoefficients}
+    child, which is withdrawn: modal bases store no array
+    (Section~\ref{sec:no-monomial-coeff}) and mesh interpolation is nodal only
+    (Section~\ref{sec:element-interpolation});}
   \item \vfour{a \texttt{LagrangeControlPoints} child on a
     \texttt{SolutionInterpolation\_t} whose \texttt{InterpolationType} is
     \texttt{ParametricMonomialsPascal}, \texttt{CartesianMonomialsPascal} or
@@ -4698,15 +4695,11 @@ resolves the same reference, with the same \texttt{CG\_NODE\_NOT\_FOUND} and
 \texttt{CG\_ERROR} outcomes, and returns the resolved mesh node's point count; it
 is the call to size the buffers with.  Section~\ref{sec:isoparam-resolution}(b)
 has a reader ignore a stored \texttt{SpatialDegree} that disagrees with the
-mesh node, and warn.  The library does so, with one exception: where the
-resolved node has \emph{more} points than
-\texttt{cg\_solution\_lagrange\_interpolation\_size(type, os, ot)} gives for
-the stored degrees, \texttt{cg\_solution\_interpolation\_points\_read} reports
-\texttt{CG\_ERROR} rather than return them, because a caller that sized its
-buffers from the stored degree would otherwise be overrun.  Fewer points are
-returned, with the warning.  The refusal belongs to this call only;
-$N_\mathrm{DOFs}$, which is resolved per element (Section~\ref{sec:ndofs}), is
-unaffected.
+mesh node, and warn; \texttt{cg\_solution\_interpolation\_points\_read} does
+exactly that, returning the mesh node's points with a warning whether the mesh
+node has more or fewer points than the stored degree implies.  A caller must
+therefore size the buffers with \texttt{cg\_solution\_interpolation\_npoints\_read},
+not from the stored degree.
 \end{v4block}
 
 
