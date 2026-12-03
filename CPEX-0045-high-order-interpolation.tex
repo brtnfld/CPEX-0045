@@ -244,12 +244,13 @@ E-mail            & \href{mailto:koen.hillewaert@cenaero.be}{koen.hillewaert@cen
 Revision Author   & M. Scot Breitenfeld, The HDF Group ---
   \href{mailto:brtnfld@hdfgroup.org}{brtnfld@hdfgroup.org} \\
 Date First Posted & Mar.\ 26, 2019 \\
-Date of Revision  & \ifvfourdraft Aug.\ 5, 2026 (v4 draft; v3.0 adopted Aug.\ 4, 2026)%
-                    \else Aug.\ 5, 2026\fi \\
-SIDS Status       & accepted; awaiting implementation (v3 adopted 2026-08-04) \\
-Filemap Status    & accepted; awaiting implementation (v3 adopted 2026-08-04) \\
-MLL Status        & accepted; awaiting implementation (v3 adopted 2026-08-04) \\
-Reference impl.\  & branch \texttt{CPEX45\_high\_order\_wip} \\
+Date of Revision  & \ifvfourdraft Dec.\ 2, 2026 (v4 draft; v3.0 adopted Aug.\ 4, 2026)%
+                    \else Dec.\ 2, 2026\fi \\
+SIDS Status       & accepted (v3 adopted 2026-08-04)\ifvfourdraft; v4 amendment pending\fi \\
+Filemap Status    & accepted (v3 adopted 2026-08-04)\ifvfourdraft; v4 amendment pending\fi \\
+MLL Status        & accepted (v3 adopted 2026-08-04)\ifvfourdraft; v4 amendment pending\fi; implemented \\
+Reference impl.\  & branch \texttt{CPEX45\_high\_order\_wip},
+  \href{https://github.com/CGNS/CGNS/pull/916}{CGNS PR \#916} \\
 \bottomrule
 \end{tabular}
 
@@ -277,11 +278,12 @@ Sample: text in this style is verbatim or near-verbatim from CPEX-0045 v2.
 {\sloppy
 
 \begin{center}
-  {\large\bfseries\color{cgnsblue} Amendment to Approved Proposal}\\[0.3em]
+  {\large\bfseries\color{cgnsblue} Version 3 Amendment (adopted Aug.\ 4, 2026)}\\[0.3em]
   {\normalsize\color{cgnsteal}
-   CPEX-0045 v2 was previously approved by the CGNS Steering Committee.
-   This document (v3) is submitted as a revision to that approved proposal.
-   The committee is asked to evaluate only the \emph{delta} described below.
+   CPEX-0045 v2 was approved by the CGNS Steering Committee.  The v3 revision
+   described below was adopted as an amendment to it on Aug.\ 4, 2026, and is kept
+   here as the record of that change.\ifvfourdraft{}  The Version 4 amendment now
+   proposed follows it, in the Version 4 Amendment Package.\fi{}
    Passages reproduced from v2 are marked throughout with a blue left-rule callout.}
 \end{center}
 
@@ -311,7 +313,7 @@ or \CLARIFY{} (formalises v2 intent; no semantic change to the approved standard
 \vspace{0.4em}
 \noindent\textit{SIDS changes:}
 \begin{enumerate}[nosep,leftmargin=1.5em]
-  \item \NEW{} \textbf{\texttt{ControlPointDistribution\_t} enum.}
+  \item \NEW{} \textbf{\texttt{LagrangeControlPointDistribution\_t} enum.}
     Records the parametric-space distribution of Lagrange control points.
     Values: \texttt{GaussLobattoLegendre}, \texttt{Equidistant},
     \texttt{GaussLegendre}, \texttt{WarpAndBlend}.
@@ -438,7 +440,7 @@ or \CLARIFY{} (formalises v2 intent; no semantic change to the approved standard
 \begin{itemize}[nosep,leftmargin=1.5em]
   \item \NEW{} \textbf{Mid-Level Library API} --- complete C and Fortran~2003
     read/write interface for all CPEX-0045 node types, including
-    \texttt{ControlPointDistribution} accessors.
+    \texttt{LagrangeControlPointDistribution} accessors.
   \item \NEW{} \textbf{SIDS File Mapping} --- exact on-disk array shapes,
     data types, and DOF-ordering conventions.
   \item \NEW{} \textbf{Implementation Specification} --- polynomial order
@@ -486,7 +488,7 @@ space-time mesh-interpolation node.
 \textbf{Motion.}
 The CGNS Steering Committee moves to adopt \textbf{CPEX-0045 version 3.0}
 as an amendment to the previously approved v2, incorporating:
-(1)~the \texttt{ControlPointDistribution\_t} enum and its associated
+(1)~the \texttt{LagrangeControlPointDistribution\_t} enum and its associated
 child node, \textbf{recommended} rather than required (D-01); (2)~the
 \texttt{GridLocation\_t} enumerator \textbf{\texttt{InterpolationPoints}},
 \textbf{retained under its existing name} (D-02), for all high-order
@@ -524,7 +526,7 @@ and the vote on each decision and ballot item.
 \addcontentsline{toc}{section}{Version 4 Amendment Package\ifvfourdraft\space(draft)\fi}
 
 Version 3.0 was adopted on 2026-08-04.  Implementing it against the reference
-library, and auditing the result, surfaced twenty-five places where the adopted
+library, and auditing the result, surfaced twenty-seven places where the adopted
 text is ambiguous, unimplementable, under-determined, silent on something a
 reader needs, or inconsistent with an established CGNS convention.  Several
 further divergences were found and deliberately excluded: where the adopted text
@@ -553,12 +555,22 @@ change.  The exception is item~22, where the standard describes a capability ---
 serendipity solution spaces, which it inherits from the approved v2 text --- that
 no sequence of API calls can produce, so the correction lands on both.
 
+\smallskip
+\noindent Items~26 and~27 came out of a technical review of this draft, which
+recomputed every formula and count independently and checked every claim about
+the library against the reference implementation.  They correct adopted text
+that is wrong as written, the Vandermonde construction and the unnormalised time
+variable among it.
+
 \medskip
 \noindent\textbf{Scope.}  Version 4 is a \emph{corrections} amendment.  It adds
-no capability, no node type and no enumerator.  It touches the API in a bounded
-way --- four entries added (three in item~18, one in item~22), two removed
-(item~11), and four existing signatures changed (three in item~4, one in
-item~22), each argued where
+no capability and no node type.  Its only new enumerators are the \texttt{Null}
+and \texttt{UserDefined} pair that item~12 gives \texttt{InterpolationType\_t},
+which every other CGNS enumeration already has.  It touches the API in a bounded
+way --- eight entries added (three in item~18, one in item~22, one in item~12,
+and the three element helpers that item~7 declares), two removed (item~11), four
+existing signatures changed (three in item~4, one in item~22), and one accessor
+renamed with the enumeration it serves (item~2), each argued where
 it appears --- and every other item either fixes
 wording that two conforming implementations could read differently, states a rule
 that v3 relies on without ever writing down, or repairs an adopted provision that
@@ -578,8 +590,8 @@ the family-level interpolation calls, the \texttt{FlowSolution\_t} accessors, th
 times on \texttt{origin/master}, on \texttt{origin/develop} and in the v4.5.2
 release.  Adding, removing or reshaping one of them is therefore a drafting
 decision about what the API should be, not a compatibility question, and the
-items below that touch the API --- 4, 11, 18 and~22 --- are argued on that
-footing alone.
+items below that touch the API --- 2, 4, 7, 11, 12, 18 and~22 --- are argued on
+that footing alone.
 
 \noindent \textbf{Two items change the on-disk layout.}  The sixth relocates
 \texttt{CharacteristicLength} into a container; the eleventh withdraws the
@@ -623,16 +635,20 @@ derivation no longer has to be made independently by each implementer.
     and CGNS limits node names and labels to 32, so the node the adopted text
     requires cannot be created: the library rejects it with \emph{``Name exceeds
     32 characters limit''}.  It is the only type name in the standard that
-    exceeds the limit --- the next longest,
-    \texttt{ParticleGoverningEquationsType\_t}, sits exactly at~32 --- so this is
+    exceeds the limit --- the next longest type name,
+    \texttt{ParticleGoverningEquationsType\_t}, sits exactly at~32, and the
+    longest label the library writes, \texttt{ParticleWallInteractionModel\_t},
+    has~30 --- so this is
     an isolated slip rather than a limit the standard has outgrown.
 
     The replacement is determined by two conventions the standard follows without
     exception, so it is proposed rather than offered as a choice.  First, CGNS
     does not abbreviate words in type names: \texttt{GridCoordinates\_t} and
     \texttt{ParticleCoordinates\_t} are never shortened, and the only short forms
-    anywhere are the long-established domain acronyms \texttt{BC} and
-    \texttt{EM}.  Contractions such as \texttt{CP}, \texttt{Ctrl} or
+    anywhere are established acronyms and fixed terms --- \texttt{BC},
+    \texttt{EM}, \texttt{CGNS} itself in \texttt{CGNSBase\_t}, and \texttt{1to1}
+    in \texttt{GridConnectivity1to1\_t} --- never a contraction of an ordinary
+    word.  Contractions such as \texttt{CP}, \texttt{Ctrl} or
     \texttt{Dist} are therefore excluded.  Second, for an enumeration node the
     node name is the label without \texttt{\_t} --- \texttt{AreaType} /
     \texttt{AreaType\_t}, \texttt{GridConnectivityType} /
@@ -654,8 +670,9 @@ derivation no longer has to be made independently by each implementer.
     enumerators \texttt{ControlPointDistributionNull} and
     \texttt{ControlPointDistributionUserDefined}, the name table
     \texttt{ControlPointDistributionName} and the accessor
-    \texttt{cg\_ControlPointDistributionName}.  The four accessor entries of
-    Section~\ref{sec:family-api} are unaffected, since none embeds the type name.
+    \texttt{cg\_ControlPointDistributionName}.  The four distribution accessors of
+    Section~\ref{sec:family-api} keep their names and argument order; only the
+    spelling of their enumeration parameter type changes with the rename.
 
   \item \SUPERSEDESIV{} \textbf{The \texttt{GaussLegendre} node count is off by
     one.}  \S Lagrange Control Point Distribution defines the family as the roots
@@ -684,8 +701,11 @@ derivation no longer has to be made independently by each implementer.
     \emph{per-element} basis cardinality, fixed by the element type and the
     degree; it cannot grow with the mesh.  The established accessors for exactly
     this quantity, \texttt{cg\_npe} and \texttt{cg\_npe\_ho}, both return
-    \texttt{int}, and all three of these delegate to them internally, so the
-    value is already \texttt{int}-bounded before it is widened.  The wider type
+    \texttt{int}.  The two Lagrange size functions compute the same
+    cardinality \texttt{cg\_npe\_ho} does, and \texttt{cg\_solution\_monomial\_size}
+    computes $\binom{p+d}{d}(q+1)$ and rejects any value above
+    \texttt{INT\_MAX}, so every result is \texttt{int}-bounded before it would be
+    widened.  The wider type
     conveys a range that does not exist and breaks the convention.
 
     It also costs the Fortran binding: \texttt{cgsize\_t} maps to
@@ -698,15 +718,21 @@ derivation no longer has to be made independently by each implementer.
 
   \item \SUPERSEDESIV{} \textbf{\texttt{WarpAndBlend} is not uniquely determined,
     and neither is the comparison tolerance.}
-    The other three families are pinned by a closed-form rule --- $u_i = -1+2i/p$,
-    the roots of $(1-u^2)P_p'$, the roots of $P_{p+1}$ --- so any two readers
-    reproduce them identically.  \texttt{WarpAndBlend} is given only by citation,
+    Where the other three families are defined, they are pinned by a closed-form
+    rule --- $u_i = -1+2i/p$, the roots of $(1-u^2)P_p'$, the roots of $P_{p+1}$,
+    applied per direction on \texttt{BAR}, \texttt{QUAD} and \texttt{HEXA}, and
+    \texttt{Equidistant} as the barycentric lattice on \texttt{TRI} and
+    \texttt{TETRA} --- so any two readers reproduce them identically.  The standard
+    gives no construction for the other shape and family pairs (for example
+    \texttt{GaussLobattoLegendre} on a simplex, or any family on \texttt{PENTA}
+    and \texttt{PYRA}); there the comparison is always reported as \emph{not
+    performed}, under the third rule below.  \texttt{WarpAndBlend} is given only by citation,
     and the construction cited carries a free blending parameter $\alpha$ that
     moves the interior nodes: against $\alpha = 0$ the largest node
     displacement, in the bi-unit reference frame in which the tolerance below is
     defined, is $7.2\times10^{-5}$ at degree~4 for the triangle
     ($7.9\times10^{-5}$ for the tetrahedron), $7.7\times10^{-4}$ at degree~5
-    ($1.4\times10^{-2}$) and $3.1\times10^{-2}$ at degree~10
+    ($1.4\times10^{-2}$) and $3.0\times10^{-2}$ at degree~10
     ($1.8\times10^{-2}$).  Two conforming writers can place the nodes
     differently under the same name.
 
@@ -851,7 +877,12 @@ derivation no longer has to be made independently by each implementer.
     \texttt{SolutionInterpolation\_t}'', leaving a reader to assemble it from the
     function-space table, the modal binomial, and the space-time factor, and
     leaving the \texttt{IsoParametric} case with no rule at all.  v4 states it as
-    a four-row table in Section~\ref{sec:ndofs}.
+    a four-row table in Section~\ref{sec:ndofs}.  The table is written in terms of
+    \texttt{cg\_npe\_ho}, which v3 already uses but never declares; v4 lists it in
+    the helper table of Section~\ref{sec:helpers}, together with its two
+    companions on the reference branch, \texttt{cg\_element\_dimension} and
+    \texttt{cg\_element\_basic\_element\_type}, so that the sizing rule rests on
+    declared API.
 
     \textit{Why it matters, concretely.}  The count is \emph{not} a function of
     the element type and degree alone, which is the reading the adopted wording
@@ -896,8 +927,7 @@ derivation no longer has to be made independently by each implementer.
     The asymmetry is deliberate.  An unresolvable basis means the stored length
     cannot be \emph{checked}, not that the arrays cannot be \emph{read}: their
     extents are on disk.  Refusing to open would strand data that earlier
-    versions accepted, for no gain --- the same reasoning the Compatibility
-    section applies to \texttt{GridLocation}.  Validating the completed file is
+    versions accepted, for no gain.  Validating the completed file is
     what keeps new files well formed.  \textit{Impact:} none to conformant files.
 
   \item \CLARIFYIV{} \textbf{\texttt{IsoParametric} resolves per element, by exact
@@ -956,7 +986,9 @@ derivation no longer has to be made independently by each implementer.
     \emph{through} an ill-conditioned monomial intermediate is the wrong
     mechanism for the high-degree regime that motivates it.  As per-basis-function
     scale factors it would fit the stated length, but diagonal scaling does not
-    meaningfully improve a Hilbert-like mass matrix, so it would buy nothing.  The
+    remove the exponential growth of a Hilbert-like mass matrix's condition
+    number --- it lowers it by a constant factor at each degree --- and a reader
+    can apply such scaling itself, so recording it would buy nothing.  The
     capability belongs with the explicit symbolic representation of interpolation
     functions that v2 anticipated and v3 deferred, and that deferral stands.
     Leaving an undefined array in the standard meanwhile is the worst of the
@@ -994,7 +1026,7 @@ derivation no longer has to be made independently by each implementer.
   \item \CLARIFYIV{} \textbf{Orientation for readers of the front matter.}  Three
     short additions, none normative.  Section~\ref{sec:motivation} now states which
     of the two method families the standard actually serves --- nodal fully, modal
-    only below degree~4 --- rather than leaving it to be discovered in
+    at the low degrees monomial bases are used at --- rather than leaving it to be discovered in
     Section~\ref{sec:modal-order-ceiling}, since it decides whether the standard is
     useful to a given code.  Section~\ref{sec:override} notes the practical
     consequence of hanging everything off \texttt{Family\_t}: producers that write
@@ -1078,9 +1110,10 @@ derivation no longer has to be made independently by each implementer.
     rank's range; the ranged writers therefore \emph{require} the array to exist
     and report an error naming \texttt{create} when it does not.
 
-    These are three of the four API entries v4 adds, the fourth being
-    \texttt{cg\_solution\_interpolation\_npoints\_read} (item~22), and the
-    scope note above is qualified accordingly.  They are in scope for \emph{this} proposal rather
+    These are three of the eight API entries v4 adds; the others are
+    \texttt{cg\_solution\_interpolation\_npoints\_read} (item~22),
+    \texttt{cg\_InterpolationTypeName} (item~12) and the three element helpers
+    declared by item~7, and the scope note above is qualified accordingly.  They are in scope for \emph{this} proposal rather
     than a later one because the node, its encodings and its existing accessors
     are all defined here: an accessor that cannot be called from the kind of
     writer this standard is aimed at is an incomplete API for a node this
@@ -1125,10 +1158,10 @@ derivation no longer has to be made independently by each implementer.
     normalisation factors are \texttt{PhysDim} per element
     (Section~\ref{sec:cartesian-modal}).  Where the two differ --- a surface mesh
     with \texttt{CellDimension} $=2$ and \texttt{PhysDim} $=3$, which the SIDS
-    permits --- the type is not merely ambiguous but ill-posed: monomials in three
-    global coordinates restricted to a two-dimensional manifold are linearly
-    dependent, so no set of $\binom{p+2}{2}$ of them is determined, and nothing
-    says which two axes the element-local frame keeps.  v4 states the restriction
+    permits --- the type is not merely ambiguous but ill-posed: there are
+    $\binom{p+3}{3}$ monomials in three global coordinates but $\binom{p+2}{2}$
+    basis functions on a two-dimensional element, nothing selects which of them
+    form the basis, and nothing says which two axes the element-local frame keeps.  v4 states the restriction
     rather than inventing a projection rule, since a projected frame would no
     longer be parallel to the global axes and would break the property the type
     exists for --- that the coefficients are directional derivatives a
@@ -1232,6 +1265,78 @@ derivation no longer has to be made independently by each implementer.
     ergonomic and about clarity of intent, not about memory safety, and v4 says
     so.  \textit{No normative change} beyond making the stated binding shape true.
 
+  \item \SUPERSEDESIV{} \textbf{Corrections from a technical review of the draft.}
+    The corrections below carry no argument of their own; each
+    either fixes adopted text that is wrong as written or brings it into line
+    with an item above.
+    \begin{itemize}[nosep,leftmargin=1.2em]
+      \item The Lagrange basis is $\lambda_i = \sum_j (V^{-1})_{ji}\,\psi_j$, that
+        is $[\lambda] = V^{-\mathsf{T}}[\psi]$ with $V_{ij} = \psi_j(\mathbf{u}_i)$.
+        The adopted text writes $V^{-1}_{ij}$, which does not satisfy
+        $\lambda_i(\mathbf{u}_k) = \delta_{ik}$ (Section~\ref{sec:lagrange}).
+      \item \texttt{InterpolationDegrees} is declared in the SIDS block as
+        \texttt{IndexArray\_t<1, 2, int>}, which under the SIDS definition of
+        \texttt{IndexArray\_t} is a rank-2 $[1,2]$ array.  The File Mapping, the
+        on-disk layout and the library all use rank~1 with shape $[2]$, and the
+        SIDS block now says so (Section~\ref{sec:flowsolution}).
+      \item At degree $p=0$ the one-dimensional rules give no node
+        ($-1+2i/p$ is $0/0$, and $(1-u^2)P_0'$ vanishes identically), so the
+        standard lattice of item~22 was undefined there.  The single control
+        point at $p=0$ is the centroid of the reference element
+        (Section~\ref{sec:lagrange-distribution}).
+      \item The \texttt{InterpolationPoints} definition, the
+        \texttt{DataDimension()}/\texttt{DataSize()} pair and the description of
+        \texttt{cg\_solution\_monomial\_size} are aligned with items~1, 17 and~7:
+        the sum runs over cells, the interpolation clause applies to
+        \texttt{Unstructured} zones only, and the modal count is
+        $\binom{p+d}{d}(q+1)$.
+      \item \texttt{LagrangeControlPoints} under \texttt{SolutionInterpolation\_t}
+        is optional, not optional/required, as item~22 already states; the
+        sentence saying that \texttt{TemporalDegree} defaults to~0 when omitted is
+        withdrawn, since the payload must hold exactly three values.
+      \item Smaller statements that were wrong as written: Gauss--Lobatto--Legendre
+        nodes are near-optimal, not optimal, and are exact to degree $2p-1$, not
+        better than Gauss--Legendre; the edge-serendipity space is a sum of
+        spaces that share their bilinear part, not a direct sum; Warp\&Blend has
+        no closed-form barycentric weights, so a reader builds its Lagrange basis
+        through a Vandermonde matrix, as for any other set of points; and
+        monomials restricted to a curved surface are not in general linearly
+        dependent, the objection to \texttt{CartesianMonomialsPascal} on a surface
+        mesh being that their count and the element's do not match and nothing
+        selects the axes.
+      \item The File Mapping rows use the label/data type/dimensions vocabulary
+        throughout, and the two enumeration rows list the \texttt{Null} and
+        \texttt{UserDefined} values with their stored strings, completing what
+        item~13 began.
+    \end{itemize}
+    \textit{Impact:} none to conformant files.  The Vandermonde correction changes
+    no stored data; a reader that followed the adopted formula literally built the
+    wrong basis and has to change.
+
+  \item \SUPERSEDESIV{} \textbf{Normalisation of the Cartesian modal basis.}  Two
+    corrections to Section~\ref{sec:cartesian-modal}.  First, time was never
+    normalised.  The adopted text makes normalisation of the spatial coordinates
+    mandatory but puts the physical time offset $t$, in whatever unit the solver
+    uses, into the monomials $t^h$; no scale is recorded for it, so a reader cannot
+    know what the temporal coefficients mean.  v4 uses the parametric time
+    $\tau\in[-1,1]$ of the slab $[T_n, T_{n+1}]$, the same variable the parametric
+    types already use, so that no time scale has to be recorded.  Second, the
+    recommended per-axis factor is the half extent of the element,
+    $h^e_k = \tfrac12(\max - \min)$, which is what the cited Taylor-basis method
+    uses~\cite{LuoBaumLohner08} (its eq.~16) and what maps the element onto
+    $[-1,1]$, the interval on which Section~\ref{sec:modal-order-ceiling} measures
+    conditioning.  The adopted text recommends the full extent and attributes it
+    to the same source; the full extent maps onto $[-\tfrac12,\tfrac12]$, where the
+    mass matrix is worse conditioned by roughly a factor of $4^p$.
+    \textit{Impact:} the time change alters the meaning of the temporal
+    coefficients of a \texttt{CartesianMonomialsPascal} solution with
+    \texttt{TemporalDegree}~$>0$; no such file is known to exist, and none can have
+    been written through a released library.  The factor change alters no file,
+    since the factors are recorded, not recomputed, and the expression is a
+    recommendation.  The slab bounds $T_n$ and $T_{n+1}$ themselves are not recorded
+    by this standard, for the parametric or the Cartesian types; a reader needs
+    them only to map $\tau$ back to physical time.
+
 \end{enumerate}
 
 \medskip
@@ -1248,7 +1353,7 @@ derivation no longer has to be made independently by each implementer.
     the serial calls with identical arguments on every rank --- no distributed
     writer is wanted or provided for them.  \texttt{CharacteristicLength} is the
     opposite: per-element data of the same order as a solution field, for which
-    \texttt{cg\_sol\_characteristic\_length\_partial\_write} takes an element
+    \texttt{cgp\_sol\_characteristic\_length\_write\_data} takes an element
     range so each rank writes only what it owns.  High-order data is the case that
     most needs parallel I/O --- the field arrays grow as $N_\mathrm{DOFs}$ per cell
     rather than one --- and v3 says nothing about it, although the reference branch
@@ -1279,15 +1384,16 @@ derivation no longer has to be made independently by each implementer.
     that forward compatibility is \emph{not} the usual ``an old reader ignores what
     it does not recognise''.  A library predating this extension does not skip a
     high-order solution; it fails at \texttt{cg\_open} and the \emph{entire file}
-    becomes unreadable to it, because an unrecognised \texttt{GridLocation\_t} is
-    replaced by \texttt{UserDefined}, the field-shape computation then matches no
-    case and errors, and that error propagates out of the eager tree read.  This is
-    a consequence of extending \texttt{GridLocation\_t} at all rather than a defect
-    in the design, and it adds no requirement --- but it sets a hard version floor
-    that consumers are entitled to be told about, and it carries the one mitigation
-    available to producers serving mixed-version readers, which is to put
-    high-order solutions in a linked file.  A CPEX is expected to state its
-    compatibility position; v3 stated none.
+    becomes unreadable to it.  Two independent causes produce that, and the
+    section states both: a 4.x library refuses any file recording a newer major
+    version before reading the tree, and a file that passes that check still
+    fails, because the 4.x reader does not know the \texttt{InterpolationPoints}
+    location and the error propagates out of the eager tree read.  This adds no
+    requirement, but it sets a hard version floor that consumers are entitled to
+    be told about.  The section also states what a producer serving
+    mixed-version readers can and cannot do: a CGNS link does not hide high-order
+    data from an older library, because the library follows every link at open.
+    A CPEX is expected to state its compatibility position; v3 stated none.
 
   \item \CLARIFYIV{} \SUPERSEDESIV{} \textbf{The prohibition on adding control points to
     an \texttt{IsoParametric} mesh node is withdrawn, and the state change it forbade is
@@ -1307,8 +1413,10 @@ derivation no longer has to be made independently by each implementer.
     way, and the rule's only content is which of two synonymous function names the caller
     reached for.  v4 withdraws it and states the positive rule instead: adding the array to
     a node that has none changes that node's type from \texttt{IsoParametric} to
-    \texttt{ParametricLagrange}, and is permitted in \texttt{CG\_MODE\_MODIFY} --- which is
-    what that mode is for.
+    \texttt{ParametricLagrange}.  It is permitted whenever the file is writable: in
+    \texttt{CG\_MODE\_MODIFY}, which is what that mode is for, and equally in
+    \texttt{CG\_MODE\_WRITE}, where it is the ordinary way to give a node its points
+    after creating it.
 
     \textit{Why this is not the relaxation of a safety property.}  A cross-validation rule
     earns its place by excluding a file a reader would have to reject: the modal-node rule
@@ -1392,7 +1500,9 @@ the library --- that container being closed over its \texttt{DataArray\_t}
 children only, so that the \texttt{DimensionalUnits\_t} this standard recommends
 on it remains permitted; (7)~the definition of $N_\mathrm{DOFs}(e)$ per
 interpolation type, the quantity every sizing rule in the standard is written in
-terms of and which v3 never defines, leaving each implementer to supply it;
+terms of and which v3 never defines, leaving each implementer to supply it,
+together with the declaration of \texttt{cg\_npe\_ho}, on which it rests, and of
+its two companion element helpers;
 (8)~the requirement that
 a \texttt{SolutionInterpolation\_t} exist for every triplet arising in a
 high-order block, its absence leaving the field length uncomputable rather than
@@ -1456,17 +1566,30 @@ prohibition on adding \texttt{LagrangeControlPoints} to a node created by
 \texttt{cg\_element\_isoparametric\_write}, the two writers producing the same node
 and the forbidden sequence therefore yielding a file indistinguishable from a
 conformant one, replaced by a statement of what the addition means --- a change of
-that node's interpolation type, permitted in \texttt{CG\_MODE\_MODIFY}; and
+that node's interpolation type, permitted in \texttt{CG\_MODE\_MODIFY} and
+\texttt{CG\_MODE\_WRITE} alike; and
 (24)~the separation of the solution-degree limits into a normative
 representability limit, which a writer and a reader must apply alike so that no
 implementation emits a file it cannot reopen, and the advisory $[0,100]$ and
 $[0,10]$ ranges, which \texttt{cgnscheck} reports as warnings and strict mode may
 not escalate, the adopted text having made the writer unbounded and the checker
-fail files the standard permits.  The
-amendment adds no new
-capability, no node type and no enumerator; clauses~(6) and~(11) change the
-on-disk layout, (11) alone removes API entries, (16) and~(19) between them add
-four API entries and change one existing signature, (23) lifts one writer
+fail files the standard permits; (25)~a group of corrections carrying no
+argument --- the index order of the Vandermonde construction of the Lagrange
+basis, the rank of \texttt{InterpolationDegrees} in its SIDS declaration, the
+single control point at degree~0, the alignment of the \texttt{InterpolationPoints}
+definition, \texttt{DataSize()} and \texttt{cg\_solution\_monomial\_size} with
+clauses~(1), (15) and~(7), the optionality of \texttt{LagrangeControlPoints} on a
+solution node, and the completion of the File Mapping rows; and (26)~the
+normalisation of time in the Cartesian modal basis to the parametric slab time
+$\tau$, with the recommended per-axis scale factor set to the half extent used
+by the cited method.  The amendment adds no new capability and no node type, and
+its only new enumerators are the \texttt{Null} and \texttt{UserDefined} values of
+clause~(12); clauses~(6) and~(11) change the on-disk layout, (11) alone removes
+API entries, (2)~renames one accessor with its enumeration, (4)~changes three
+existing signatures, (7), (12), (16) and~(19) between them add eight API entries
+--- three element helpers, a name accessor, three
+\texttt{CharacteristicLength} calls and a point-count read --- and (19) changes
+one existing signature, (23) lifts one writer
 restriction without changing any signature, and (24) tightens one writer bound
 and loosens one checker bound, likewise without changing any signature --- (16)
 because the one bulk
@@ -1534,15 +1657,18 @@ implementer should not have to read that far to find out.
 points anywhere unisolvent, at any degree, with the well-conditioned families named
 and validated.  There is no practical ceiling.
 
-\emph{Modal methods are served only at low order.}  The two monomial types are
-built on raw monomials, whose mass matrix is Hilbert-like, so conditioning degrades
-exponentially with degree regardless of any normalisation --- in practice
-$p \lesssim 3$ in double precision.  That covers the Taylor-basis
-discontinuous-Galerkin family, which is where this construction comes from, but not
-the $L^2$-orthogonal bases (tensor-product Legendre, Dubiner/Koornwinder) that
-higher-order modal codes use, and which this version has no way to name.
+\emph{Modal methods are served at the low degrees they are used at.}  The two
+monomial types are built on raw monomials, whose mass matrix is Hilbert-like: on
+$[-1,1]$ its condition number grows by about a factor of~$5.6$ per degree ---
+roughly $70$ at $p=3$, $4\times10^2$ at $p=4$, $10^4$ at $p=6$ and $10^7$ at
+$p=10$ --- whatever normalisation is applied.  That is not a hard limit in double
+precision at moderate degree, but it is why the Taylor-basis
+discontinuous-Galerkin family, which is where this construction comes from, is
+used at $p \le 3$ in practice, and why higher-order modal codes use the
+$L^2$-orthogonal bases (tensor-product Legendre, Dubiner/Koornwinder) instead,
+which this version has no way to name.
 
-A modal code needing degree~4 or above should therefore store its solution as
+A modal code using such a basis should therefore store its solution as
 \texttt{ParametricLagrange} on a well-conditioned point set, which is exact and
 loses nothing, rather than as monomial coefficients.  Naming orthogonal bases
 directly awaits the symbolic representation the passage above anticipates, and
@@ -1756,9 +1882,13 @@ Recording it is nonetheless recommended, for three reasons:
 
 \begin{itemize}
   \item \textbf{Conditioning.} A reader that knows the points are Gauss-Lobatto-Legendre
-    (GLL), Gauss-Legendre or Warp\&Blend can build the basis from the closed-form
-    barycentric weights of that family, which stays stable at high order, rather than
-    inverting a Vandermonde matrix whose conditioning degrades rapidly as $p$ grows.
+    (GLL) or Gauss-Legendre on a tensor-product element can build the basis from the
+    closed-form barycentric weights of that 1D family, which stays stable at high
+    order, rather than inverting a Vandermonde matrix whose conditioning degrades
+    rapidly as $p$ grows.  \vfour{Warp\&Blend simplex nodes have no closed-form
+    weights; a reader that knows them still builds the basis through a Vandermonde
+    matrix, but can form it in an orthogonal (Dubiner) basis, which keeps it well
+    conditioned on those nodes.}
   \item \textbf{Precision.} The stored coordinates are \texttt{R8}-rounded, whereas the
     \emph{interior} nodes of the \texttt{GaussLobattoLegendre}, \texttt{GaussLegendre} and
     \texttt{WarpAndBlend} families are irrational at all but the lowest orders.  Naming the
@@ -1784,7 +1914,9 @@ omitted rather than written as \texttt{Null}.  The four named values:
 \begin{itemize}
   \item \textbf{\texttt{GaussLobattoLegendre}} (recommended default): 1D points are roots of
     $(1-u^2)\,P_p'(u)=0$, where $P_p$ is the Legendre polynomial of degree~$p$; includes
-    endpoints $u_0 = -1$, $u_p = +1$.  Optimal conditioning and quadrature accuracy.
+    endpoints $u_0 = -1$, $u_p = +1$.  \vfour{Near-optimal conditioning (a Lebesgue
+    constant close to the minimum), and the associated quadrature is exact to degree
+    $2p-1$, two degrees below \texttt{GaussLegendre}.}
   \item \textbf{\texttt{Equidistant}}: on a tensor-product direction,
     $u_i = -1 + 2i/p$.  \vfour{On a simplex the formula does not apply and the
     nodes are the equispaced \emph{barycentric} lattice: the points whose
@@ -1810,6 +1942,20 @@ For tensor-product elements (\texttt{QUAD}, \texttt{HEXA}), the chosen 1D distri
 applied independently in each parametric direction.  For simplex elements (\texttt{TRI},
 \texttt{TETRA}), \texttt{WarpAndBlend} or Fekete distributions are recommended for $p>2$;
 equidistant points may be used at $p=2$ but become unstable at higher orders.
+\vfour{This standard gives no construction for \texttt{GaussLobattoLegendre} or
+\texttt{GaussLegendre} on a simplex, nor for any named family on \texttt{PENTA} or
+\texttt{PYRA}.  A writer may still record such a name; the coordinates are
+authoritative, and a validator that cannot generate the family reports the
+comparison as \emph{not performed} (Section~\ref{sec:wb-determinacy}).}
+
+\vfour{\paragraph{Degree zero.}  At $p=0$ the 1D rules above give no node
+($-1+2i/p$ is undefined, and $(1-u^2)P_0'$ vanishes identically).  For every
+family and every element shape, the single control point at $p=0$ is the centroid
+of the reference element of Section~\ref{sec:coord-conventions}: the origin for
+\texttt{BAR}, \texttt{QUAD} and \texttt{HEXA}, and the vertex mean for the other
+shapes.  One point is unisolvent for the constant space wherever it lies, so this
+fixes only the standard lattice of an absent array; a stored point elsewhere is
+legal.}
 
 \vfour{Fekete nodes have no enumerator of their own.  A writer using them records
 \texttt{Control\-Point\-Distribution\-User\-Defined}, or omits the attribute
@@ -1861,12 +2007,12 @@ implementation; this is a property of the mathematics, not a defect in the compa
 \begin{v4block}
 \paragraph{\vfourmark Determinacy of \texttt{WarpAndBlend}.}
 \label{sec:wb-determinacy}
-The other three families are each fixed by a closed-form rule, so any two readers
-reproduce them identically.  \texttt{WarpAndBlend} is a \emph{construction} rather
+Where the other three families are defined (above), each is fixed by a closed-form
+rule, so any two readers reproduce them identically.  \texttt{WarpAndBlend} is a \emph{construction} rather
 than a formula, and it carries a free blending parameter $\alpha$ which moves the
 interior nodes --- against $\alpha = 0$ the values below displace them, at
 most, by $7.2\times10^{-5}$ (triangle) and $7.9\times10^{-5}$ (tetrahedron) at
-degree~4 and by $3.1\times10^{-2}$ and $1.8\times10^{-2}$ at degree~10,
+degree~4 and by $3.0\times10^{-2}$ and $1.8\times10^{-2}$ at degree~10,
 measured in the bi-unit reference frame of Section~\ref{sec:coord-conventions}
 in which the tolerance of~(b) is defined.  Three things are
 therefore fixed here, so that the family denotes one point set and only one.
@@ -1941,7 +2087,8 @@ CPEX-0045 adds a new \texttt{GridLocation\_t} enumeration value:
     coefficients (modal) defined by the associated \texttt{SolutionInterpolation\_t} node in
     the family.  The \texttt{DataArray\_t} length for each field is
     $\sum_{e} N_\mathrm{DOFs}(e)$, summed over the elements covered by the block
-    (all zone elements when no \texttt{PointRange}/\texttt{PointList} is present, or
+    (\vfour{the zone's cells, i.e.\ its elements whose dimension equals the base's
+    \texttt{CellDimension},} when no \texttt{PointRange}/\texttt{PointList} is present, or
     the listed elements otherwise).  $N_\mathrm{DOFs}(e)$ depends on the interpolation
     type and orders associated with element~$e$, so for a \texttt{MIXED} zone or a
     block whose listed elements are heterogeneous the per-element DOF count is not
@@ -2080,7 +2227,7 @@ that $\mathcal{V} = \mathrm{span}(\psi_j,\; j = 0\ldots N-1)$.  The Lagrange int
 then found as a linear combination of the base functions
 %
 \begin{equation}
-  \lambda_i(\mathbf{u}) = \sum_j V^{-1}_{ij}\, \psi_j(\mathbf{u})
+  \lambda_i(\mathbf{u}) = \sum_j \vfour{(V^{-1})_{ji}}\, \psi_j(\mathbf{u})
 \end{equation}
 %
 using the inverse of the Vandermonde matrix $V$ associated to the control points $\mathbf{u}_i$
@@ -2121,7 +2268,7 @@ coordinate $\mathbf{u}=(u,v,w)$ is used.}
 Line    & \texttt{BAR\_2}   & $\Lsp(u)$, $N=p+1$
                              & n/a & n/a \\
 Quad    & \texttt{QUAD\_4}  & $\Qtp(u,v)$, $N=(p+1)^2$
-                             & $\Lsp(u)\otimes\mathcal{L}_1(v) \oplus \Lsp(v)\otimes\mathcal{L}_1(u)$, $N=4p$
+                             & $\Lsp(u)\otimes\mathcal{L}_1(v) \vfour{+} \Lsp(v)\otimes\mathcal{L}_1(u)$, $N=4p$
                              & n/a \\
 Hexa    & \texttt{HEXA\_8}  & $\Qthp(u,v,w)$, $N=(p+1)^3$
                              & & \\
@@ -2245,6 +2392,12 @@ For space-time function spaces (e.g.\ ALE meshes), the complete functional space
 %
 where $p$ and $q$ are the spatial and temporal orders respectively.
 \end{v2quote}
+\vfour{\noindent The edge-serendipity \texttt{QUAD} space is a sum, not a direct sum: its
+two parts share the bilinear space $\mathcal{L}_1(u)\otimes\mathcal{L}_1(v)$ of
+dimension~4, which is why $N = 2(p+1) + 2(p+1) - 4 = 4p$.  For $p \ge 4$ it does
+not contain the complete degree-$p$ space $\Ptp(u,v)$ (it lacks $u^2v^2$), but it is
+unisolvent on its $4p$ edge nodes.}
+
 
 \paragraph{Prism (\texttt{PENTA\_6}) ordering convention.}
 The prism space $\Ptp(u,v)\otimes\Lsp(w)$ is a tensor product of a triangle in $(u,v)$ and a
@@ -2358,13 +2511,18 @@ monomials.  Implementers should be aware that this choice carries an intrinsic
 conditioning limit that coordinate normalisation does \emph{not} remove.  The mass
 matrix of the monomial set $\{1, x, x^2, \ldots, x^p\}$ on $[-1,1]$ has entries
 $M_{mn} \propto \int_{-1}^{1} x^{m+n}\,\mathrm{d}x$, which is a Hilbert-like matrix
-whose condition number grows exponentially with $p$.  Normalisation
-(Section~\ref{sec:cartesian-modal}) removes the \emph{scale} disparity between
-directions and prevents overflow, but it cannot remove this growth.
+whose condition number grows exponentially with $p$, by about a factor of~$5.6$
+per degree in one dimension (about $70$ at $p=3$, $10^4$ at $p=6$, $10^7$ at
+$p=10$).  Normalisation (Section~\ref{sec:cartesian-modal}) removes the
+\emph{scale} disparity between directions, but it cannot remove this growth, and
+neither can diagonal scaling of the mass matrix, which lowers the condition number
+by a constant factor at each degree without changing its exponential rate.
 
 In practice, modal formulations built on monomials --- notably the Taylor-basis
-discontinuous-Galerkin family~\cite{LuoBaumLohner08,Kuzmin20} --- are therefore
-generally applied at low order, typically $p \le 2$ or $p \le 3$ in double precision.
+discontinuous-Galerkin family~\cite{LuoBaumLohner08,Kuzmin20} --- are applied at
+low order, typically $p \le 2$ or $p \le 3$.  The conditioning above does not
+forbid higher degrees in double precision, but it grows quickly enough that codes
+needing them choose a better-conditioned basis.
 Methods that need higher order use $L^2$-orthogonal bases instead (tensor-product
 Legendre on quadrilaterals and hexahedra, Dubiner/Koornwinder on simplices), for which
 the mass matrix is diagonal.  This version of the standard has no way to name such a
@@ -2404,11 +2562,24 @@ relevant physical time slab $[T_n, T_{n+1}]$, such that
 $t = T - (T_n + T_{n+1})/2$.
 \end{v2quote}
 
+\vfour{\noindent The temporal monomials do not use $t$ directly.  They use the
+parametric time of the slab,
+\begin{equation}
+  \tau = \frac{2t}{T_{n+1} - T_n} \in [-1,1],
+\end{equation}
+the same variable as the parametric types (Section~\ref{sec:coord-conventions}).
+Time is thereby normalised like the spatial coordinates below, and no time scale
+has to be recorded.  The slab bounds themselves are not recorded by this
+standard, for this type or the parametric ones; a reader needs them only to map
+$\tau$ back to physical time.}
+
 \paragraph{Numerical stability: mandatory normalization.}
 Using element-local but \emph{unnormalized} coordinates in monomials $x^p, y^p, z^p$
-causes catastrophic floating-point overflow or underflow when the physical element
-size differs greatly from~1 (e.g.\ kilometres or micrometres), and produces a badly
-conditioned element mass matrix when the element is strongly stretched.  Conformant
+\vfour{makes the basis functions differ in magnitude by roughly $h^p$ when the
+physical element size $h$ differs greatly from~1 (e.g.\ kilometres or
+micrometres), so the element mass matrix is badly conditioned (its condition
+number grows roughly as $h^{-2p}$) and the coefficients lose relative precision;
+the same happens along the short axis of a strongly stretched element.}  Conformant
 writers \emph{must} therefore non-dimensionalise the element-local coordinates before
 forming the modal coefficients they write into the \texttt{FlowSolution\_t} field
 arrays.  Two normalisations are permitted.
@@ -2427,9 +2598,13 @@ factor per coordinate direction,
 \end{equation}
 This is the directional non-dimensionalisation used by the Taylor-basis
 discontinuous-Galerkin family~\cite{LuoBaumLohner08,Kuzmin20}, in which the natural
-choice is the extent of the element along each axis,
-$h^e_k = \max_{i,j}\,|\mathbf{e}_k\cdot(\mathbf{R}_i^\mathrm{vertex}
-- \mathbf{R}_j^\mathrm{vertex})|$.
+choice is \vfour{half} the extent of the element along each axis,
+\vfour{$h^e_k = \tfrac12\max_{i,j}\,|\mathbf{e}_k\cdot(\mathbf{R}_i^\mathrm{vertex}
+- \mathbf{R}_j^\mathrm{vertex})|$, as in~\cite[eq.~16]{LuoBaumLohner08}.  It maps
+the element onto $[-1,1]$ along each axis, the interval on which
+Section~\ref{sec:modal-order-ceiling} measures conditioning; the full extent would
+map it onto $[-\tfrac12,\tfrac12]$, where the mass matrix is worse conditioned by
+roughly a factor of~$4^p$.}
 It is what keeps the modal mass matrix well conditioned on high-aspect-ratio cells such
 as those used in wall-resolved boundary layers: under a single isotropic $h^e$ dominated
 by the long axis, the short-direction coordinate collapses toward zero and its higher
@@ -2449,10 +2624,11 @@ in the physical frame while its cardinality $\binom{p+d}{d}$ counts monomials in
 $d$ = the \emph{element} dimension (Section~\ref{sec:parametric-modal}).  On a
 surface mesh --- \texttt{CellDimension} $=2$ with \texttt{PhysDim} $=3$, which
 the SIDS permits --- those disagree, and not merely by a convention that could be
-fixed: monomials in three global coordinates, restricted to a two-dimensional
-manifold, are linearly dependent, so no subset of $\binom{p+2}{2}$ of them spans
-a determined space, and nothing selects which two of the three axes the
-element-local frame retains.  Projecting onto a fitted plane would resolve the
+fixed: there are $\binom{p+3}{3}$ monomials in three global coordinates but only
+$\binom{p+2}{2}$ basis functions on a two-dimensional element, and nothing selects
+which of them form the basis or which two of the three axes the element-local
+frame retains.  On a flat element the three-coordinate monomials are moreover
+linearly dependent.  Projecting onto a fitted plane would resolve the
 count but would give up the property the type exists for, since the axes would no
 longer be parallel to the global ones.  The parametric types carry no such
 restriction: they are defined on the reference domain, whose dimension is the
@@ -2493,6 +2669,9 @@ normalisation}:
     $(h^1_x, h^1_y, h^1_z,\; h^2_x, h^2_y, h^2_z,\; \ldots)$, matching the
     \texttt{LagrangeControlPoints} layout convention.
 \end{itemize}
+\vfour{\noindent A writer stores the isotropic encoding at rank~1.  A reader must also
+accept rank~2 with shape $[1, |\mathcal{E}|]$ and treat it as the isotropic
+encoding, since it holds the same values in the same order.}
 \par}
 
 \noindent$|\mathcal{E}|$ is the number of elements covered by the block: all elements of
@@ -2503,6 +2682,11 @@ array matches the element ordering of the corresponding field arrays
 \texttt{InterpolationMetadata} container and its \texttt{CharacteristicLength}
 child are mandatory when the associated \texttt{SolutionInterpolation\_t} carries
 \texttt{CartesianMonomialsPascal}, and are otherwise omitted.
+\vfour{Where a block's elements resolve to several \texttt{SolutionInterpolation\_t}
+nodes and only some are \texttt{CartesianMonomialsPascal}, the array is still
+mandatory and still holds $|\mathcal{E}|$ entries, one per covered element; the
+factors of elements whose basis is not Cartesian are not used, but must still be
+strictly positive.}
 \vfour{The library's writers enforce the second half: they refuse the array
 unless the \texttt{FlowSolution\_t} carries \texttt{InterpolationDegrees} and the
 zone's family holds a \texttt{CartesianMonomialsPascal}
@@ -2555,7 +2739,9 @@ either~1 or \texttt{PhysDim}, and the element count, whenever the node is presen
 also reports a missing \texttt{CharacteristicLength} on a \texttt{CartesianMonomialsPascal}
 solution (an error under \texttt{cgnscheck -s}, a warning otherwise).
 \vfourmark It additionally rejects a \texttt{CharacteristicLength} found directly
-under a \texttt{FlowSolution\_t}, which is the superseded v3 position.
+under a \texttt{FlowSolution\_t} that carries \texttt{InterpolationDegrees}, which
+is the superseded v3 position; the library rejects it there too, at
+\texttt{cg\_open} and on a field write of that name.
 
 \vfourmark The library validates the container's \emph{structure and shape} ---
 which children it holds, the datatype, the rank, \texttt{nscale} and the element
@@ -2573,7 +2759,7 @@ read; both are required of a conforming reader
 The interpolation space for Cartesian modal interpolations follows the same approach as for
 parametric modal interpolation and is based on ordered sets of monomials spanning the standard
 Pascal spaces.  Here these are monomials in the element-local Cartesian coordinates $x, y, z$
-and (physical) time $t$, rather than coordinates in parametric space and time.  The ordered sets
+and \vfour{the normalised slab time $\tau$ defined above}, rather than coordinates in parametric space and time.  The ordered sets
 of monomials for a purely spatial interpolation are thus given by:
 
 \begin{itemize}
@@ -2595,29 +2781,29 @@ for (int i=0; i<=p; i++)
 Again, a space-time interpolation can be obtained by multiplying with temporal monomials,
 which yields the following sets of (ordered) monomials
 \begin{itemize}
-  \item 1D in space plus time: the spatial monomials multiplied by monomials in (parametric)
+  \item 1D in space plus time: the spatial monomials multiplied by monomials in \vfour{normalised}
     time, ordered in the following way
 \begin{lstlisting}[language=C,numbers=none]
 for (int h=0; h<=q; h++)
     for (int i=0; i<=p; i++)
-        f[idx++] = $t^h x^i$
+        f[idx++] = $\tau^h x^i$
 \end{lstlisting}
   \item 2D in space plus time: the spatial Pascal triangle multiplied by monomials in
-    (parametric) time, ordered in the following way
+    \vfour{normalised} time, ordered in the following way
 \begin{lstlisting}[language=C,numbers=none]
 for (int h=0; h<=q; h++)
     for (int i=0; i<=p; i++)
         for (int j=0; j<=i; j++)
-            f[idx++] = $t^h x^{(i-j)} y^j$
+            f[idx++] = $\tau^h x^{(i-j)} y^j$
 \end{lstlisting}
-  \item 3D: the spatial Pascal tetrahedron multiplied by monomials in (parametric) time,
+  \item 3D: the spatial Pascal tetrahedron multiplied by monomials in \vfour{normalised} time,
     ordered in the following way
 \begin{lstlisting}[language=C,numbers=none]
 for (int h=0; h<=q; h++)
     for (int i=0; i<=p; i++)
         for (int j=0; j<=i; j++)
             for (int k=0; k<=i-j; k++)
-                f[idx++] = $t^h x^{(i-j-k)} y^k z^j$
+                f[idx++] = $\tau^h x^{(i-j-k)} y^k z^j$
 \end{lstlisting}
 \end{itemize}
 \end{v2quote}
@@ -2789,7 +2975,7 @@ are stored in a \texttt{SolutionInterpolation\_t} leaf attached to the correspon
 \begin{sidsnode}{SolutionInterpolation\_t :=}
 \textbf{int[3] InterpolationData;}                       \textrm{(r)} \quad\textrm{/* [ElementType, SpatialDegree, TemporalDegree] */}\\
 InterpolationType\_t InterpolationType;                  \textrm{(r)}\\
-DataArray\_t<Float,DataSize[]> LagrangeControlPoints;    \textrm{(o/r)}\\
+DataArray\_t<Float,DataSize[]> LagrangeControlPoints;    \textrm{\vfour{(o)}}\\
 ControlPointDistribution\_t ControlPointDistribution; \textrm{(o)}\\
 \};
 \end{sidsnode}
@@ -2836,7 +3022,7 @@ writer to record.  The \texttt{MonomialCoefficients} child that earlier versions
 declared here is therefore withdrawn, along with
 \texttt{cg\_solution\_interpolation\_coefficients\_\{read,write\}}.
 \texttt{cg\_solution\_monomial\_size} is retained: it returns
-$\binom{p+d}{d}$, which is still needed as the modal degree-of-freedom count
+\vfour{$\binom{p+d}{d}(q+1)$}, which is still needed as the modal degree-of-freedom count
 (Section~\ref{sec:ndofs}).
 
 The modal solution data itself is unaffected --- it lives, as it always has, in
@@ -2853,8 +3039,8 @@ such child; the two names refer to the same node.
 
 \noindent The triple \texttt{[ElementType, SpatialDegree, TemporalDegree]} is the
 node's own \texttt{I4} payload (length~3, rank~1), as detailed in
-Section~\ref{sec:filemap}.  \texttt{TemporalDegree} defaults to~0 when omitted by
-the writer.
+Section~\ref{sec:filemap}.  \vfour{All three values are always stored; a purely
+spatial basis is written with \texttt{TemporalDegree} $=0$.}
 
 \paragraph{Uniqueness.}
 At most one \texttt{SolutionInterpolation\_t} per (basic-element-type,
@@ -2867,19 +3053,24 @@ the element family} when the node is written: a writer given \texttt{TETRA\_10} 
 above well defined --- tags differing only in geometric order are not distinguishable
 after normalisation, so they cannot coexist --- and it is what allows one basis
 description to serve every geometric order of the same family.
+\vfour{A file whose payload holds a non-basic tag is non-conformant.  A reader that
+meets one treats it as its basic tag and warns, so such a file still opens and
+resolves as a conformant one would; if that makes two nodes share a triplet, the
+uniqueness rule above applies.}
 
 \paragraph{Lookup.}
-A query is therefore resolved in two steps: an exact comparison against the stored
-tag, and, failing that, a second comparison against the basic tag of the queried type.
-Both must be tried, because the caller may legitimately present either form.  A query
-for $(\texttt{TETRA\_4}, 2, 0)$ matches on the first step; a query for
-$(\texttt{TETRA\_10}, 2, 0)$ or $(\texttt{TETRA\_35}, 2, 0)$ matches on the second, and
-resolves to the same node.  Note that, because writers normalise, the first step
-succeeds only for a basic-tag query; the fallback is the operative path for any
-high-order tag.  A triplet matching neither is reported as absent (\texttt{CG\_NODE\_NOT\_FOUND}),
+A query is therefore resolved by reducing the queried type to its basic tag and
+comparing that against the stored tag, \vfour{which is always basic (above).}  The
+caller may legitimately present either form: queries for
+$(\texttt{TETRA\_4}, 2, 0)$, $(\texttt{TETRA\_10}, 2, 0)$ and
+$(\texttt{TETRA\_35}, 2, 0)$ all resolve to the same node.  \vfour{Earlier text
+described an exact comparison followed by this one as a fallback; since the stored
+tag is always basic, the exact comparison can only succeed where the reduced one
+does, and is not a separate step.}  A triplet with no match is reported as absent (\texttt{CG\_NODE\_NOT\_FOUND}),
 which is a normal result and not an error.  The MLL function
-\texttt{cg\_solution\_interpolation\_find} (Section~\ref{sec:family-api}) performs both
-steps, so callers need not reimplement the fallback.
+\texttt{cg\_solution\_interpolation\_find} (Section~\ref{sec:family-api}) performs the
+reduction, so callers need not reimplement it, \vfour{and
+\texttt{cg\_solution\_interpolation\_read} always returns the basic tag.}
 
 \begin{v4block}
 \paragraph{\vfourmark Resolving \texttt{IsoParametric}: which mesh node, and what
@@ -2959,7 +3150,7 @@ which will use the specified order.
 \quad\quad int VertexSize[IndexDimension], int CellSize[IndexDimension]$>$ :=}
 List( Descriptor\_t Descriptor1 ... DescriptorN );            \textrm{(o)}\\
 GridLocation\_t GridLocation ;                                 \textrm{(o/d)}\\
-\textcolor{red}{IndexArray\_t$<$1, 2, int$>$ InterpolationDegrees ;}      \textrm{(o/d)}\\
+\textcolor{red}{IndexArray\_t InterpolationDegrees ;}      \textrm{(o/d)} \quad \textrm{/* \vfour{int, rank~1, [2] = [SpatialDegree, TemporalDegree]} */}\\
 \textcolor{red}{UserDefinedData\_t InterpolationMetadata :=}                \textrm{(o)}\\
 \quad\textcolor{red}{DataArray\_t$<$R8, 1|2, [NumElements] or [PhysDim,NumElements]$>$}\\
 \quad\quad\textcolor{red}{CharacteristicLength ;}                           \textrm{(r)}\\
@@ -3010,9 +3201,10 @@ interpolation clause.  The remaining clauses are the v2 text unchanged.
 \begin{lstlisting}[numbers=none]
 FUNCTION DataDimension()
   Return value: int
-  Dependencies: IndexDimension, InterpolationDegrees, PointRange, PointList
+  Dependencies: ZoneType, IndexDimension, InterpolationDegrees, PointRange,
+                PointList
 
-  if (InterpolationDegrees is present) or
+  if (InterpolationDegrees is present and ZoneType = Unstructured) or
      (PointRange/PointList is present) then
     { DataDimension = 1 ; }
   else
@@ -3023,7 +3215,7 @@ FUNCTION DataSize()
   Dependencies: DataDimension, IndexDimension, VertexSize[], CellSize[],
                 GridLocation, Rind, ListLength, NDOFs()
 
-  if (InterpolationDegrees is present) then
+  if (InterpolationDegrees is present and ZoneType = Unstructured) then
     { DataSize[1] = SUM over e in E of NDOFs(e) ; }
   else if (PointRange/PointList is present) then
     { DataSize[1] = ListLength ; }
@@ -3043,7 +3235,11 @@ FUNCTION DataSize()
 $N_\mathrm{DOFs}(e)$ the per-element count of Section~\ref{sec:ndofs}.  The
 interpolation clause keys on \texttt{InterpolationDegrees} rather than on
 \texttt{GridLocation = InterpolationPoints}, so that it also governs the
-\texttt{CellCenter} files of earlier drafts that the library accepts.
+\texttt{CellCenter} files of earlier drafts that the library accepts.  It applies
+only to \texttt{Unstructured} zones (Section~\ref{sec:on-disk-layout}): a
+\texttt{Structured} zone has no element list to sum over, and an
+\texttt{InterpolationDegrees} child found on one is ignored, the remaining
+clauses then applying.
 
 \texttt{DiscreteData\_t}'s \texttt{DataSize()} remains defined by reference to
 this one, less the interpolation clause: that node carries no
@@ -3073,6 +3269,7 @@ plus \texttt{InterpolationDegrees} as a SIDS conflict.
 %% =========================================================================
 
 \subsection{Helper Functions}
+\label{sec:helpers}
 
 \begin{table}[htbp]
 \centering
@@ -3082,15 +3279,19 @@ plus \texttt{InterpolationDegrees} as a SIDS conflict.
 \toprule
 \textbf{Function signature} & \textbf{Modes} \\
 \midrule
-ierr = cg\_element\_lagrange\_interpolation\_size(ElementType\_t t, \vfour{int} *sz) & r{-}{-} \\
-ierr = cg\_solution\_lagrange\_interpolation\_size(ElementType\_t t, int os, int ot, \vfour{int} *sz) & r{-}{-} \\
-ierr = cg\_solution\_monomial\_size(ElementType\_t t, int os, int ot, \vfour{int} *sz) & r{-}{-} \\
+ierr = cg\_element\_lagrange\_interpolation\_size(ElementType\_t t, \vfour{int} *sz) & \vfour{rwm} \\
+ierr = cg\_solution\_lagrange\_interpolation\_size(ElementType\_t t, int os, int ot, \vfour{int} *sz) & \vfour{rwm} \\
+ierr = cg\_solution\_monomial\_size(ElementType\_t t, int os, int ot, \vfour{int} *sz) & \vfour{rwm} \\
 \addlinespace
-ierr = cg\_element\_lagrange\_interpolation\_count(fn, bn, fam, ElementType\_t t, int *cnt) & r{-}{-} \\
-ierr = cg\_solution\_lagrange\_interpolation\_count(fn, bn, fam, ElementType\_t t, int os, int ot, int *cnt) & r{-}{-} \\
+\vfour{ierr = cg\_npe\_ho(ElementType\_t basic, int p, int *npe)} & \vfour{rwm} \\
+\vfour{ierr = cg\_element\_dimension(ElementType\_t t, int *dim)} & \vfour{rwm} \\
+\vfour{ierr = cg\_element\_basic\_element\_type(ElementType\_t t, ElementType\_t *basic)} & \vfour{rwm} \\
 \addlinespace
-\vfour{const char *cg\_InterpolationTypeName(InterpolationType\_t t)} & \vfour{r{-}{-}} \\
-\vfour{const char *cg\_ControlPointDistributionName(ControlPointDistribution\_t d)} & \vfour{r{-}{-}} \\
+ierr = cg\_element\_lagrange\_interpolation\_count(fn, bn, fam, ElementType\_t t, int *cnt) & r\vfour{{-}m} \\
+ierr = cg\_solution\_lagrange\_interpolation\_count(fn, bn, fam, ElementType\_t t, int os, int ot, int *cnt) & r\vfour{{-}m} \\
+\addlinespace
+\vfour{const char *cg\_InterpolationTypeName(InterpolationType\_t t)} & \vfour{rwm} \\
+\vfour{const char *cg\_ControlPointDistributionName(ControlPointDistribution\_t d)} & \vfour{rwm} \\
 \bottomrule
 \end{tabular}
 \caption{Helper functions: interpolation space sizes, family query counts
@@ -3115,6 +3316,12 @@ ierr = cg\_solution\_lagrange\_interpolation\_count(fn, bn, fam, ElementType\_t 
   matches \texttt{cg\_npe} and \texttt{cg\_npe\_ho} which return the same kind of
   value.} \\
 \texttt{cnt} & Output: number of matching interpolation nodes in the family \\
+\vfour{\texttt{p}} & \vfour{Polynomial degree; \texttt{cg\_npe\_ho} returns the
+  complete-space node count of the basic type \texttt{basic} at degree~$p$ (1 at
+  $p=0$)} \\
+\vfour{\texttt{dim}} & \vfour{Output: parametric dimension of the element type} \\
+\vfour{\texttt{basic}} & \vfour{Output: the basic (linear) type of the family of
+  \texttt{t}, e.g.\ \texttt{TETRA\_4} for \texttt{TETRA\_35}} \\
 \bottomrule
 \end{tabular}
 \caption{Input/output parameters for helper functions.}
@@ -3131,9 +3338,13 @@ or~$1$, so they are existence predicates rather than counts.  They are retained
 under that name because a caller testing ``has this family already got a basis
 for this element type?'' before writing one reads naturally as a count, and
 because \texttt{cg\_solution\_interpolation\_find} answers a different question ---
-it resolves a triplet to an index, applying the basic-tag fallback, and reports
-\texttt{CG\_NODE\_NOT\_FOUND} rather than zero.  A writer checking whether to
-create uses the count; a reader resolving an element to its basis uses
+it resolves a triplet to an index, reducing the queried tag to its basic one, and reports
+\texttt{CG\_NODE\_NOT\_FOUND} rather than zero.  The solution count reduces its
+element-type argument to the basic tag before comparing, as the writer does when
+it stores the node, so \texttt{QUAD\_9} and \texttt{QUAD\_4} give the same answer.
+Like every read call, the counts need the file open in \texttt{CG\_MODE\_READ} or
+\texttt{CG\_MODE\_MODIFY}.  A program extending an existing file checks whether to
+create with the count; a reader resolving an element to its basis uses
 \texttt{find}.}
 
 % -------------------------------------------------------------------------
@@ -3149,25 +3360,25 @@ create uses the count; a reader resolving an element to its basis uses
 \toprule
 \textbf{Function signature} & \textbf{Modes} \\
 \midrule
-\texttt{cg\_nelement\_interpolation\_read(fn, bn, fam, *ne)} & r{-}{-} \\
-\texttt{cg\_element\_interpolation\_read(fn, bn, fam, en, name, *et)} & r{-}{-} \\
-\texttt{cg\_element\_interpolation\_type\_read(fn, bn, fam, en, *it)} & r{-}{-} \\
-\texttt{cg\_element\_interpolation\_points\_read(fn, bn, fam, en, *pu, *pv, *pw)} & r{-}{-} \\
+\texttt{cg\_nelement\_interpolation\_read(fn, bn, fam, *ne)} & r\vfour{{-}m} \\
+\texttt{cg\_element\_interpolation\_read(fn, bn, fam, en, name, *et)} & r\vfour{{-}m} \\
+\texttt{cg\_element\_interpolation\_type\_read(fn, bn, fam, en, *it)} & r\vfour{{-}m} \\
+\texttt{cg\_element\_interpolation\_points\_read(fn, bn, fam, en, *pu, *pv, *pw)} & r\vfour{{-}m} \\
 \texttt{cg\_element\_interpolation\_write(fn, bn, fam, name, et, *en)} & {-}wm \\
 \texttt{cg\_element\_interpolation\_points\_write(fn, bn, fam, en, *pu, *pv, *pw)} & {-}wm \\
 \texttt{cg\_element\_isoparametric\_write(fn, bn, fam, name, et, *en)} & {-}wm \\
 \addlinespace
-\texttt{cg\_nsolution\_interpolation\_read(fn, bn, fam, *ns)} & r{-}{-} \\
-\texttt{cg\_solution\_interpolation\_read(fn, bn, fam, sn, name, *et, *os, *ot, *it)} & r{-}{-} \\
-\texttt{cg\_solution\_interpolation\_points\_read(fn, bn, fam, sn, *pu, *pv, *pw, *pt)} & r{-}{-} \\
-\vfour{\texttt{cg\_solution\_interpolation\_npoints\_read(fn, bn, fam, sn, *npts)}} & \vfour{r{-}{-}} \\
+\texttt{cg\_nsolution\_interpolation\_read(fn, bn, fam, *ns)} & r\vfour{{-}m} \\
+\texttt{cg\_solution\_interpolation\_read(fn, bn, fam, sn, name, *et, *os, *ot, *it)} & r\vfour{{-}m} \\
+\texttt{cg\_solution\_interpolation\_points\_read(fn, bn, fam, sn, *pu, *pv, *pw, *pt)} & r\vfour{{-}m} \\
+\vfour{\texttt{cg\_solution\_interpolation\_npoints\_read(fn, bn, fam, sn, *npts)}} & \vfour{r{-}m} \\
 \texttt{cg\_solution\_interpolation\_write(fn, bn, fam, name, et, os, ot, it, *sn)} & {-}wm \\
 \texttt{cg\_solution\_interpolation\_points\_write(fn, bn, fam, sn, \vfour{npts,} *pu, *pv, *pw, *pt)} & {-}wm \\
-\texttt{cg\_solution\_interpolation\_find(fn, bn, fam, et, os, ot, *sn, *it)} & r{-}{-} \\
+\texttt{cg\_solution\_interpolation\_find(fn, bn, fam, et, os, ot, *sn, *it)} & r\vfour{{-}m} \\
 \addlinespace
-\texttt{cg\_element\_interpolation\_distribution\_read(fn, bn, fam, en, *dist)} & r{-}{-} \\
+\texttt{cg\_element\_interpolation\_distribution\_read(fn, bn, fam, en, *dist)} & r\vfour{{-}m} \\
 \texttt{cg\_element\_interpolation\_distribution\_write(fn, bn, fam, en, dist)} & {-}wm \\
-\texttt{cg\_solution\_interpolation\_distribution\_read(fn, bn, fam, sn, *dist)} & r{-}{-} \\
+\texttt{cg\_solution\_interpolation\_distribution\_read(fn, bn, fam, sn, *dist)} & r\vfour{{-}m} \\
 \texttt{cg\_solution\_interpolation\_distribution\_write(fn, bn, fam, sn, dist)} & {-}wm \\
 \bottomrule
 \end{tabular}
@@ -3296,14 +3507,14 @@ There is no element-side counterpart either: mesh interpolation is nodal only
 \toprule
 \textbf{\normalfont Function signature} & \textbf{\normalfont Modes} \\
 \midrule
-cg\_sol\_ptset\_info(fn, bn, zn, sn, *ptype, *npnts) & r{-}{-} \\
-cg\_sol\_ptset\_read(fn, bn, zn, sn, *pnts) & r{-}{-} \\
+cg\_sol\_ptset\_info(fn, bn, zn, sn, *ptype, *npnts) & r\vfour{{-}m} \\
+cg\_sol\_ptset\_read(fn, bn, zn, sn, *pnts) & r\vfour{{-}m} \\
 cg\_sol\_ptset\_write(fn, bn, zn, name, loc, ptype, npnts, *pnts, *sn) & {-}wm \\
 \addlinespace
-cg\_sol\_interpolation\_degree\_read(fn, bn, zn, sn, *spatialDegree, *temporalDegree) & r{-}{-} \\
+cg\_sol\_interpolation\_degree\_read(fn, bn, zn, sn, *spatialDegree, *temporalDegree) & r\vfour{{-}m} \\
 cg\_sol\_interpolation\_degree\_write(fn, bn, zn, sn, spatialDegree, temporalDegree) & {-}wm \\
 \addlinespace
-cg\_sol\_characteristic\_length\_read(fn, bn, zn, sn, *nscale, *numElements, *h\_e) & r{-}{-} \\
+cg\_sol\_characteristic\_length\_read(fn, bn, zn, sn, *nscale, *numElements, *h\_e) & r\vfour{{-}m} \\
 cg\_sol\_characteristic\_length\_write(fn, bn, zn, sn, nscale, numElements, *h\_e) & {-}wm \\
 \vfour{cg\_sol\_characteristic\_length\_create(fn, bn, zn, sn, nscale, numElements)} & \vfour{{-}wm} \\
 \vfour{cg\_sol\_characteristic\_length\_partial\_write(fn, bn, zn, sn, nscale, numElements, rmin, rmax, *h\_e)} & \vfour{{-}wm} \\
@@ -3403,16 +3614,22 @@ never declares a \texttt{c\_int} or uses \texttt{value}.
   & \texttt{integer}                     & indices, \texttt{intent(in)} \\
 \texttt{int os, ot, nscale, npts}
   & \texttt{integer}                     & degrees and counts, \texttt{intent(in)} \\
-\texttt{ElementType\_t}, \texttt{InterpolationType\_t}
+\texttt{ElementType\_t}, \texttt{InterpolationType\_t},
   & \texttt{integer(cgenum\_t)}          & enumerations, in or out \\
-\texttt{int *en, *sn, *sz, *npts}
+\quad\texttt{ControlPointDistribution\_t} & & \\
+\texttt{int *en, *ne, *sn, *ns, *cnt, *sz,}
   & \texttt{integer}                     & outputs, default kind \\
+\quad\texttt{*npts, *os, *ot, *nscale} & & \\
 \texttt{cgsize\_t numElements, rmin, rmax}
   & \texttt{integer(cgsize\_t)}          & mesh-scale, build-dependent kind \\
+\texttt{cgsize\_t *numElements}
+  & \texttt{integer(cgsize\_t)}          & output of the length read \\
 \texttt{double *pu, *pv, *pw, *pt}
   & \texttt{real(c\_double), dimension(*)} & see \texttt{NULL} rule below \\
 \texttt{double *h\_e}
   & \texttt{real(c\_double), dimension(*)} & \texttt{optional} on read (shape query) \\
+  & & and on \texttt{cgp\_\ldots\_write\_data} \\
+  & & (a rank with no elements) \\
 \texttt{const char *name}
   & \texttt{character(len=*)}            & trailing-blank trimmed \\
 \bottomrule
@@ -3444,8 +3661,11 @@ change of Section~\ref{sec:family-api}, \texttt{sz} is a default
 
 \noindent\textbf{Name accessors return a C string.}  \texttt{cg\_\ldots Name}
 functions return \texttt{type(c\_ptr)} in the \texttt{BIND(C)} interface; the
-\texttt{\_f} wrapper converts to \texttt{character(len=32)} so Fortran callers
-never handle a pointer.
+\texttt{\_f} wrapper \vfour{is a subroutine \texttt{(type, name, ier)} that copies
+the string into \texttt{name}, a \texttt{character(len=*), intent(out)}
+argument, so Fortran callers never handle a pointer.  It sets \texttt{ier} to
+\texttt{CG\_ERROR} when the value is not a valid enumerator or the name does not
+fit in \texttt{name}.}
 \end{v4block}
 
 \newpage
@@ -3481,15 +3701,15 @@ never handle a pointer.
 \hline
 \quad\quad\begin{tabular}[t]{@{}l@{}}
   name = LagrangeControlPoints \\
-  type = DataArray\_t \\
+  label = DataArray\_t \\
   datatype = \texttt{R8} \\
-  IndexDimension = 2 \\
-  DataSize[] = [Dimension, NumberOfPoints] \\
+  dimensions = 2 \\
+  dimension values = [Dimension, NumberOfPoints] \\
   data = \textless{}point locations\textgreater{} \\
   cardinality = 0:1
 \end{tabular}
 &
-\texttt{IndexDimension} is the rank of the array (2).\newline
+The array has rank~2, \texttt{Dimension} the fast axis.\newline
 \texttt{Dimension} is the spatial dimension of the element. \\
 \hline
 \quad\quad\begin{tabular}[t]{@{}l@{}}
@@ -3505,7 +3725,8 @@ never handle a pointer.
 \texttt{GaussLobattoLegendre},\newline
 \texttt{Equidistant},\newline
 \texttt{GaussLegendre} or\newline
-\texttt{WarpAndBlend}.\newline\newline
+\texttt{WarpAndBlend}\vfour{, or the strings \texttt{Null} or \texttt{UserDefined}
+for those two values (e.g.\ Fekete nodes)}.\newline\newline
 Recommended, not required, when interpolation type is
 \texttt{ParametricLagrange}. \\
 \hline
@@ -3528,7 +3749,7 @@ Recommended, not required, when interpolation type is
 \hline
 \nfullrow{\quad\begin{tabular}[t]{@{}l@{}}
   name = \textless{}user defined\textgreater{} \\
-  type = \texttt{\textbf{SolutionInterpolation\_t}} \\
+  label = \texttt{\textbf{SolutionInterpolation\_t}} \\
   datatype = \texttt{I4} \\
   dimensions = 1 \\
   dimension values = 3 \\
@@ -3556,22 +3777,24 @@ as \texttt{TETRA\_4} (Section~\ref{sec:solution-interpolation}).}} \\
 \texttt{ParametricLagrange},\newline
 \texttt{ParametricMonomialsPascal},\newline
 \texttt{CartesianMonomialsPascal} or\newline
-\texttt{IsoParametric}.\newline\newline
+\texttt{IsoParametric}\vfour{, or the strings \texttt{Null} or
+\texttt{UserDefined} for those two values; a solution of either cannot be sized
+(Section~\ref{sec:ndofs})}.\newline\newline
 \vfour{Stored as the enumerator's name, exactly as \texttt{GridLocation\_t} and
 \texttt{DataClass\_t} are: the label carries the type, the payload is the
 character string.} \\
 \hline
 \quad\quad\begin{tabular}[t]{@{}l@{}}
   name = LagrangeControlPoints \\
-  type = DataArray\_t \\
+  label = DataArray\_t \\
   datatype = \texttt{R8} \\
-  IndexDimension = 2 \\
-  DataSize[] = [Dimension$'$, NumberOfPoints] \\
+  dimensions = 2 \\
+  dimension values = [Dimension$'$, NumberOfPoints] \\
   data = \textless{}point locations\textgreater{} \\
   cardinality = 0:1
 \end{tabular}
 &
-\texttt{IndexDimension} is the rank of the array (2).\newline
+The array has rank~2, \texttt{Dimension} the fast axis.\newline
 \texttt{Dimension$'$} = element \texttt{Dimension} for purely spatial,
 or \texttt{Dimension}+1 for space-time (extra row holds parametric time $\tau$).\newline
 \texttt{NumberOfPoints} = $N_\mathrm{spatial} \times (q+1)$ for space-time. \\
@@ -3589,7 +3812,8 @@ or \texttt{Dimension}+1 for space-time (extra row holds parametric time $\tau$).
 \texttt{GaussLobattoLegendre},\newline
 \texttt{Equidistant},\newline
 \texttt{GaussLegendre} or\newline
-\texttt{WarpAndBlend}.\newline\newline
+\texttt{WarpAndBlend}\vfour{, or the strings \texttt{Null} or \texttt{UserDefined}
+for those two values (e.g.\ Fekete nodes)}.\newline\newline
 Recommended, not required, when interpolation type is
 \texttt{ParametricLagrange}. \\
 \hline
@@ -3622,7 +3846,7 @@ enumerated among the solution fields (Section~\ref{sec:on-disk-layout}).
 \hline
 \nfullrow{\quad\begin{tabular}[t]{@{}l@{}}
   name = InterpolationDegrees \\
-  type = \texttt{\textbf{IndexArray\_t}} \\
+  label = \texttt{\textbf{IndexArray\_t}} \\
   datatype = \texttt{I4} \\
   dimensions = 1 \\
   dimension values = 2 \\
@@ -3632,7 +3856,7 @@ enumerated among the solution fields (Section~\ref{sec:on-disk-layout}).
 \hline
 \nfullrow{\quad\begin{tabular}[t]{@{}l@{}}
   name = InterpolationMetadata \\
-  type = \texttt{\textbf{UserDefinedData\_t}} \\
+  label = \texttt{\textbf{UserDefinedData\_t}} \\
   datatype = \texttt{MT} \\
   cardinality = 0:1
 \end{tabular}} \\
@@ -3641,7 +3865,7 @@ enumerated among the solution fields (Section~\ref{sec:on-disk-layout}).
 \hline
 \nfullrow{\quad\quad\begin{tabular}[t]{@{}l@{}}
   name = CharacteristicLength \\
-  type = \texttt{\textbf{DataArray\_t}} \\
+  label = \texttt{\textbf{DataArray\_t}} \\
   datatype = \texttt{R8} \\
   dimensions = 1 \emph{or} 2 \quad(rank selects the normalisation) \\
   dimension values = $[\,|\mathcal{E}|\,]$ \quad\quad\ \ isotropic: one factor per element \\
@@ -3829,7 +4053,10 @@ absent is the count computed, and it is then the complete space by definition
 the count is that of the resolved mesh node --- the number of points in its
 \texttt{LagrangeControlPoints}, or \texttt{cg\_npe} of the element's own exact
 \texttt{ElementType\_t} tag when that node is itself \texttt{IsoParametric}
-(Section~\ref{sec:isoparam-resolution}).
+(Section~\ref{sec:isoparam-resolution}).  \vfour{An \texttt{IsoParametric} node
+must have \texttt{TemporalDegree} $=0$, and a writer rejects any other value.  A
+reader that meets one anyway warns, and sizes the element as the mesh count times
+$(q+1)$, so that such a file still opens with its arrays checked.}
 
 \smallskip
 \noindent Two consequences are worth stating because an implementation has already
@@ -4048,9 +4275,11 @@ A conforming reader must reject:
     \texttt{PhysDim}, whose element count disagrees with the block, or which contain a
     non-positive factor;
   \item \vfour{a \texttt{CharacteristicLength} \texttt{DataArray\_t} appearing directly
-    under a \texttt{FlowSolution\_t} rather than under
-    \texttt{InterpolationMetadata} --- the v3 position, which places a
-    non-conforming array in the solution-field list;}
+    under a \texttt{FlowSolution\_t} that carries \texttt{InterpolationDegrees},
+    rather than under \texttt{InterpolationMetadata} --- the v3 position, which
+    places a non-conforming array in the solution-field list.  On a solution
+    without \texttt{InterpolationDegrees} the name carries no meaning under this
+    standard, and an ordinary field of that name stays legal;}
   \item \vfour{an \texttt{InterpolationMetadata} container lacking its
     \texttt{CharacteristicLength} child, or holding a \texttt{DataArray\_t} child
     other than it.  The descriptive children the SIDS permits under any
@@ -4078,10 +4307,13 @@ adopting the named family's nodes.
     \texttt{ParametricMonomialsPascal} or \texttt{CartesianMonomialsPascal} (modal nodes do not
     carry Lagrange points\vfour{, and store no array at all: the basis is fixed by
     the element dimension, the degrees and the Pascal traversal order,
-    Section~\ref{sec:no-monomial-coeff}}).
+    Section~\ref{sec:no-monomial-coeff}}).  \vfour{It must equally be rejected for
+    \texttt{IsoParametric}, whose points are the mesh node's and are never stored
+    on the solution node.}
   \item \vfour{Adding a \texttt{LagrangeControlPoints} array to an
-    \texttt{ElementInterpolation\_t} node that has none is \emph{permitted} in
-    \texttt{CG\_MODE\_MODIFY}, and changes that node's interpolation type from
+    \texttt{ElementInterpolation\_t} node that has none is \emph{permitted}, in
+    \texttt{CG\_MODE\_WRITE} and \texttt{CG\_MODE\_MODIFY} alike, and changes that
+    node's interpolation type from
     \texttt{IsoParametric} to \texttt{ParametricLagrange}
     (Section~\ref{sec:element-interpolation}).  v3 forbade this when the node had been
     created by \texttt{cg\_element\_isoparametric\_write}; that prohibition is withdrawn.
@@ -4163,8 +4395,9 @@ the \texttt{InterpolationType} child read by \texttt{cg\_solution\_interpolation
 
 {\sloppy
 \begin{itemize}
-  \item \texttt{SolutionInterpolation\_t}: \texttt{SpatialDegree} is required (no default);
-    \texttt{TemporalDegree} defaults to~0.
+  \item \texttt{SolutionInterpolation\_t}: \vfour{neither degree has a default.  The
+    payload always holds both, and a purely spatial basis is written with
+    \texttt{TemporalDegree} $=0$.}
   \item \texttt{FlowSolution\_t.InterpolationDegrees}: when the child is absent
     \texttt{cg\_sol\_interpolation\_degree\_read} returns \texttt{CG\_NODE\_NOT\_FOUND} with
     output values \texttt{(0, 0)}.  Such a \texttt{FlowSolution\_t} is treated as a standard
@@ -4215,7 +4448,9 @@ value is accepted --- which is precisely why conformance is the writer's respons
 {\sloppy
 \texttt{GridLocation\_t = InterpolationPoints} is valid only on \texttt{FlowSolution\_t} nodes.
 \texttt{ArbitraryGridMotion\_t}, \texttt{DiscreteData\_t} \vfour{and
-\texttt{ZoneSubRegion\_t}} nodes must not use this location.
+\texttt{ZoneSubRegion\_t}} nodes must not use this location.  \vfour{The library
+rejects it on \texttt{DiscreteData\_t} and \texttt{ZoneSubRegion\_t} both when
+writing and when opening a file.}
 \vfour{The exclusion is a scope limit rather than an oversight.  The sizing chain
 of Section~\ref{sec:ndofs} begins at \texttt{InterpolationDegrees}, which this
 standard places on \texttt{FlowSolution\_t}; neither of the other two nodes
@@ -4266,9 +4501,12 @@ is per-rank, but its transfer is collective unless the caller selects otherwise}
     arguments differ between ranks, but the call does not become optional: the
     default \texttt{pcgns} transfer mode is collective (MPI-IO collective
     transfer), so every rank must make the call, and a rank that owns no
-    elements makes it with an empty selection --- \texttt{NULL} data.  The calls
-    are independent, and may be made by a subset of ranks, only after
-    \texttt{cgp\_pio\_mode(CGP\_INDEPENDENT)}.
+    elements makes it with an empty selection --- \texttt{NULL} data.
+    \texttt{cgp\_pio\_mode(CGP\_INDEPENDENT)} makes the data transfer
+    independent, but each call still opens the dataset and reads metadata, and
+    the HDF5 mapping performs metadata reads collectively on a file opened in
+    parallel.  Every rank should therefore make these calls in either mode;
+    this standard does not rely on a subset of ranks being able to.
 \end{itemize}
 
 \noindent The interpolation descriptions are small and are replicated on every
@@ -4307,8 +4545,8 @@ Node creation is collective, as for any other node.  The range writes carry
 per-rank arguments and follow the rule of \texttt{cgp\_field\_write\_data}: in the
 default collective transfer mode every rank calls
 \texttt{cgp\_sol\_characteristic\_length\_write\_data}, a rank that owns no
-elements passing \texttt{NULL} for \texttt{h\_e}, and only after
-\texttt{cgp\_pio\_mode(CGP\_INDEPENDENT)} may a rank skip it.  Every rank calls the create, with identical arguments, including a
+elements passing \texttt{NULL} for \texttt{h\_e}; as for the field calls, every
+rank should make it in independent mode too.  Every rank calls the create, with identical arguments, including a
 rank that owns no elements of the block, and it must precede any range write.
 The serial \texttt{cg\_sol\_characteristic\_length\_partial\_write} writes a range
 too, but through the serial path, and is for a single-process writer; it requires
@@ -4325,15 +4563,17 @@ on four ranks and observing that the field was correct while the factors were
 truncated to a single rank's contribution: the field arrays already forced
 contiguous storage, and this array did not.
 
-Given contiguous storage, the range writes compose whether they are issued
-through the serial or the parallel path, since HDF5 independent writes to
-disjoint hyperslabs of a contiguous dataset are well defined.  A parallel writer
-should still prefer \texttt{cgp\_sol\_characteristic\_length\_write\_data}, which
-uses the transfer mode the field arrays use --- collective by default --- and
-outperforms independent writes at scale, but the choice is one of performance rather than
-correctness.  Ranges must together cover $[1, |\mathcal{E}|]$: an element left
-unwritten has undefined factors, which \texttt{cgnscheck} reports when it
-validates the array, rather than silently reading as zero.
+A parallel writer must use \texttt{cgp\_sol\_characteristic\_length\_write\_data}.
+On a file opened with \texttt{cgp\_open}, the serial ranged writer also transfers
+in the \texttt{cgp\_pio\_mode} transfer mode, collective by default, so every rank
+must call it; but it rejects a \texttt{NULL} \texttt{h\_e}, so a rank that owns no
+elements cannot take part and the others wait for it indefinitely.  It works in
+parallel only when every rank owns a range, and is not to be relied on there.
+Ranges must together cover $[1, |\mathcal{E}|]$: an element left
+unwritten has undefined factors.  The array is created without a fill value,
+so they hold whatever the storage held; \texttt{cgnscheck} reports them only if
+they read as zero, negative or not a number, and cannot detect unwritten elements
+that happen to read as positive.
 
 The whole-array \texttt{cg\_sol\_characteristic\_length\_write} remains the
 simpler call for a serial writer and is unchanged.
@@ -4386,21 +4626,34 @@ plainly because the usual expectation --- that a CGNS reader ignores what it doe
 not recognise --- holds for unknown \emph{nodes} and not for an unknown
 \texttt{GridLocation\_t} value, and the difference is the whole of the risk here.
 
-A library predating this extension, reading a \texttt{FlowSolution\_t} with
-\texttt{GridLocation = InterpolationPoints}, follows this path.  The string is not
-in its \texttt{GridLocationName[]} table, so the enumeration lookup fails; because
-the file records a library version newer than the reader's, the reader does not
-error there but substitutes \texttt{GridLocationUserDefined} with a warning.  It
-then computes the expected field-array shape from that location --- unconditionally,
-before it has looked for a \texttt{PointRange} or \texttt{PointList} --- and no case
-matches, so the sizing routine returns an error.  That error propagates out of the
-tree read that \texttt{cg\_open} performs eagerly, and the open call fails.
+A library predating this extension fails on such a file for either of two
+independent reasons, and a producer cannot avoid both.
+
+\emph{The version check.}  A 4.x library refuses, before it reads the tree, any
+file that records a newer \emph{major} version (``A more recent version of the
+CGNS library created the file'').  The reference implementation is version~5.0
+and records 5.0 in HDF5 and ADF files, so a 4.x library cannot open \emph{any}
+file it writes, high-order or not.  CPEX-0049 proposes to record instead the
+minimum library version a file requires; if it is adopted, a file using this
+extension still records at least the first version that implements it, so the
+outcome here is unchanged.
+
+\emph{The location.}  A file that passes the version check --- an ADF2 file, which
+records the compatibility version 2.54 --- fails while the tree is read.  The
+string \texttt{InterpolationPoints} is not in the old library's
+\texttt{GridLocationName[]} table, and because the file records a version no
+newer than the reader's, the lookup is a hard error (``Unrecognized
+GridLocation'').  That error propagates out of the tree read that
+\texttt{cg\_open} performs eagerly, and the open call fails.  (Only a file
+recording a newer minor version of the same major release would have the
+unknown value replaced by \texttt{GridLocationUserDefined} with a warning, and the
+field-shape computation that follows would then fail instead.)
 
 The consequence is that \emph{the entire file becomes unreadable to that library},
 not merely the high-order solution: the grid coordinates, the boundary conditions
 and every other zone go with it, because the whole tree is built at open time.  A
-second, independent failure exists for the variable-order case, where a reader that
-did recognise the location would still reject the file, its field-length check
+further failure exists for the variable-order case, where a reader that did
+recognise the location would still reject the file, its field-length check
 requiring one value per listed element rather than $\sum_e N_\mathrm{DOFs}(e)$.
 
 This is a consequence of extending \texttt{GridLocation\_t} at all, not a defect in
@@ -4412,27 +4665,36 @@ discover it:
   \item A file containing a high-order \texttt{FlowSolution\_t} requires a library
     implementing this extension \emph{to open at all}.  There is no partial-read
     or degraded-read path.
-  \item The failure is a clean error at \texttt{cg\_open}, not a silent misread.
-    No pre-extension reader will return wrong numbers for high-order data; it will
-    return nothing.
-  \item A producer that must serve both new and old consumers should write the
-    high-order solutions into a \emph{separate file} referenced by a CGNS link.  A
-    reader that does not follow the link opens the base file normally, which
-    contains it.
+  \item The failure is a clean error at \texttt{cg\_open}, not a silent misread:
+    no pre-extension \emph{library} will return wrong numbers for high-order data.
+    A reader that bypasses the library and reads the arrays directly through
+    \texttt{cgio} or HDF5 can still misinterpret them, since it sees the field
+    arrays without the description of what they hold.
+  \item A CGNS link does not hide high-order data from an older library.  The
+    library reads the label of every child node at open, which follows the link:
+    if the linked file is present its contents are read and the open fails as
+    above, and if it is missing the unresolved link fails the open too.  The
+    only arrangement an older library can read is the reverse one: a base file
+    that contains no high-order data and no link to it, written so that it
+    records a version that library accepts, with the high-order solutions in a
+    separate file that links \emph{to} the base file's mesh.  Under the current
+    version recording a 5.0 library cannot write such a base file; under
+    CPEX-0049 it could.
 \end{itemize}
 
-\noindent A maintenance change to pre-extension libraries would also soften this
-for every future extension, and is worth making independently of this proposal:
-were the sizing routine to defer to the point-set branch before rejecting an
-unrecognised location, the failure would narrow from the file to the one solution
-node.  That is a library fix, not a change to this standard, and nothing here
-depends on it.
+\noindent Changing pre-extension libraries would not narrow the failure to the one
+solution node in a simple way.  A whole-zone block has no point-set branch to
+fall back to, and a point-set block still fails the old field-length check, so
+the error itself would have to become non-fatal.  Nothing here depends on such a
+change.
 
 \subsection{Version floor}
 
 Files using any feature of this proposal require a library implementing
-CPEX-0045.  \texttt{cgnscheck} from an earlier release reports the high-order
-nodes as unrecognised; this is expected and is not evidence of a malformed file.
+CPEX-0045.  An earlier release's \texttt{cgnscheck} cannot check them: it opens
+the file through \texttt{cg\_open}, which fails as described above, so it exits
+without reporting individual nodes.  This is expected and is not evidence of a
+malformed file.
 \end{v4block}
 
 
@@ -4749,10 +5011,12 @@ must be stated in the \emph{normalised} coordinates
 $\xi = (x-x^e_c)/h^e_x$, $\eta = (y-y^e_c)/h^e_y$, because normalisation is
 mandatory (Section~\ref{sec:cartesian-modal}) and the coefficients are those of
 the normalised basis.  Testing $f = \xi^2 + \eta$ gives unit coefficients as
-above.  Testing the \emph{physical} polynomial $f(x,y) = x^2 + y$ about the
-barycentre does not: its coefficients are $c[\xi^2] = (h^e_x)^2$ and
-$c[\eta] = h^e_y$, so a test written against unit values silently requires
-$h^e = 1$ and passes only on an element of unit size.  This is the error the test
+above.  Testing the \emph{physical} polynomial
+$f(x,y) = (x-x^e_c)^2 + (y-y^e_c)$, written about the barycentre, does not: its
+coefficients are $c[\xi^2] = (h^e_x)^2$ and $c[\eta] = h^e_y$, so a test written
+against unit values silently requires $h^e = 1$ and passes only on an element of
+unit size.  (Written about the global origin instead, $f = x^2 + y$ has two more
+non-zero coefficients, $c[1] = (x^e_c)^2 + y^e_c$ and $c[\xi] = 2x^e_c h^e_x$.)  This is the error the test
 exists to catch, so it must not be built into the test.}
 
 \paragraph{Geometry reconstruction.}
@@ -4763,7 +5027,7 @@ centre coordinates within tolerance $10^{-10}$.
 \paragraph{Numerical stability (Cartesian modal).}
 For a \texttt{QUAD} element whose physical extents span large or small scales (e.g.\
 $10^{6}$ or $10^{-6}$ in either coordinate), modal-coefficient writes followed by reads
-must round-trip the data without overflow or precision loss when the writer applies
+must round-trip the data without precision loss when the writer applies
 the normalization of Section~\ref{sec:cartesian-modal}.  Failure of this test indicates
 missing or incorrect normalization at the writer.  The reader must additionally verify
 that the normalisation factors recovered from the \texttt{CharacteristicLength} node
@@ -4778,6 +5042,22 @@ coordinate in $O([-1,1])$.  An implementation that emits a single isotropic fact
 such an element is conformant only if it accepts the resulting loss of relative
 precision in the short direction; per-axis normalisation is the recommended encoding
 in this case.
+
+\vfour{\paragraph{Time-major ordering (space-time).}
+For a \texttt{ParametricLagrange} solution with $q=1$ on a \texttt{QUAD} at $p=1$,
+\texttt{LagrangeControlPoints} holds $4\times2=8$ points, and its time row is
+constant over each consecutive run of four: the first four points share one value
+of~$\tau$ and the next four the other.  For a modal type, the coefficient of
+$\tau^h$ times the spatial monomial of index~$k$ is at index
+$h\binom{p+d}{d}+k$ (0-based).  Each element's field values follow the same
+order.}
+
+\vfour{\paragraph{Principal vertices (Cartesian modal).}
+For a curved \texttt{QUAD\_9} element, the barycentre $\mathbf{R}^e$ of
+Section~\ref{sec:cartesian-modal} is the mean of the four corner nodes, the first
+four connectivity entries, and not of all nine nodes.  An implementation using
+all nine places the barycentre wrongly whenever the mid-side or centre nodes are
+displaced.}
 
 \paragraph{Compliance checklist.}
 \begin{itemize}
