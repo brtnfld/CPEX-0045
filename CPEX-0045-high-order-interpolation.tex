@@ -530,7 +530,7 @@ proposes to amend clause~(1) (the enumeration name, v4 item~2) and the
 \addcontentsline{toc}{section}{Version 4 Amendment Package\ifvfourdraft\space(draft)\fi}
 
 Version 3.0 was adopted on 2026-08-04.  Implementing it against the reference
-library, and auditing the result, surfaced thirty places where the adopted
+library, and auditing the result, surfaced thirty-one places where the adopted
 text is ambiguous, unimplementable, under-determined, silent on something a
 reader needs, or inconsistent with an established CGNS convention.  Several
 further divergences were found and deliberately excluded: where the adopted text
@@ -561,12 +561,14 @@ no sequence of API calls can produce, so the correction lands on both.  Items~26
 new ones, and were earlier listed with the new sections.
 
 \smallskip
-\noindent Items~28--30 came out of a technical review of this draft, which
+\noindent Items~28--31 came out of a technical review of this draft and an
+external audit of it, which
 recomputed every formula and count independently and checked every claim about
 the library against the reference implementation.  Items~28 and~29 correct
 adopted text that is wrong as written, the Vandermonde construction and the
 unnormalised time variable among it; item~30 lists two rules the body already
-stated.
+stated, and item~31 states that polygonal and polyhedral cells are outside this
+version.
 
 \medskip
 \noindent\textbf{Scope.}  Version 4 is a \emph{corrections} amendment.  It adds
@@ -1431,6 +1433,17 @@ derivation no longer has to be made independently by each implementer.
     done without; both were already marked as v4 text in the body.
     \textit{Impact:} none to conformant files.
 
+  \item \CLARIFYIV{} \textbf{Polygonal and polyhedral cells are outside this
+    version.}  The adopted text recommends isotropic normalisation ``for general
+    polygonal or polyhedral cells'', but defines no reference element, node layout,
+    principal vertices or degree-of-freedom count for \texttt{NGON\_n} or
+    \texttt{NFACE\_n}, so no conforming file could use them.  v4 states the scope:
+    interpolation is defined for the seven fixed-topology families only, a node
+    keyed by \texttt{NGON\_n}, \texttt{NFACE\_n}, \texttt{MIXED} or \texttt{NODE}
+    must not be written and is rejected on read, and a high-order block cannot
+    cover such a cell (Section~\ref{sec:interpolation-points-scope}).
+    \textit{Impact:} none to files, since no conforming file could contain one.
+
 \end{enumerate}
 
 \medskip
@@ -1603,9 +1616,12 @@ clauses~(1), (15) and~(7), the optionality of \texttt{LagrangeControlPoints} on 
 solution node, and the completion of the File Mapping rows; (26)~the
 normalisation of time in the Cartesian modal basis to the parametric slab time
 $\tau$, with the recommended per-axis scale factor set to the half extent used
-by the cited method; and (27)~the listing of the serendipity tag table, with
+by the cited method; (27)~the listing of the serendipity tag table, with
 the triangle and the pyramid added, and of the rule by which a zone binds to its
-family, both already stated in the body.  Items~14 and~16 of the amendment
+family, both already stated in the body; and (28)~the statement that
+interpolation is defined only for the fixed-topology element families, so that
+nodes keyed by \texttt{NGON\_n}, \texttt{NFACE\_n}, \texttt{MIXED} or
+\texttt{NODE} are not written and are rejected on read.  Items~14 and~16 of the amendment
 package are explanatory and carry no clause.  The amendment adds no new capability and no node type, and
 its only new enumerators are the \texttt{Null} and \texttt{UserDefined} values of
 clause~(12); clauses~(6) and~(11) change the on-disk layout, (11) alone removes
@@ -2621,8 +2637,9 @@ arrays.  Two normalisations are permitted.
 \begin{equation}
   \xi = x/h^e, \quad \eta = y/h^e, \quad \zeta = z/h^e .
 \end{equation}
-This is appropriate for near-equilateral elements and for general polygonal or
-polyhedral cells, for which axis-aligned extents are not meaningful.
+This is appropriate for near-equilateral elements\vfour{, and is the natural choice
+for polygonal or polyhedral cells, for which axis-aligned extents are not
+meaningful; such cells are outside this version (Section~\ref{sec:interpolation-points-scope})}.
 
 \smallskip\noindent\textit{Per-axis (recommended for stretched elements).}  One scale
 factor per coordinate direction,
@@ -4552,6 +4569,21 @@ recognised only for \texttt{Unstructured} zones (Section~\ref{sec:on-disk-layout
 are an index-space concept and the field array is a flat degree-of-freedom list ---
 and a conforming writer must not emit one.}
 \par}
+
+\vfour{\paragraph{Element types covered.}  This version defines interpolation only for
+the element types that have a reference element and a standard node layout
+(Section~\ref{sec:coord-systems}): the \texttt{BAR}, \texttt{TRI}, \texttt{QUAD},
+\texttt{TETRA}, \texttt{PYRA}, \texttt{PENTA} and \texttt{HEXA} families.
+\texttt{NGON\_n} and \texttt{NFACE\_n} have neither, and nothing here defines their
+principal vertices, their parametric domain or their degree-of-freedom count.
+An \texttt{ElementInterpolation\_t} or \texttt{SolutionInterpolation\_t} keyed by
+\texttt{NGON\_n}, \texttt{NFACE\_n}, \texttt{MIXED} or \texttt{NODE} must not be
+written, and a reader rejects one.  (\texttt{MIXED} is a section type, not an
+element type: a \texttt{MIXED} section's elements are resolved by their own
+tags.)  A high-order block therefore cannot cover a polyhedral or polygonal cell:
+no basis resolves for it, which Section~\ref{sec:ndofs} treats as a missing
+\texttt{SolutionInterpolation\_t}.  High-order data on such cells needs its own
+proposal.}
 
 \begin{v4block}
 %% =========================================================================
