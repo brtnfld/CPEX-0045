@@ -567,8 +567,8 @@ recomputed every formula and count independently and checked every claim about
 the library against the reference implementation.  Items~28 and~29 correct
 adopted text that is wrong as written, the Vandermonde construction and the
 unnormalised time variable among it; item~30 lists two rules the body already
-stated, and item~31 states that polygonal and polyhedral cells are outside this
-version.
+stated, and item~31 defines the Cartesian modal type on polygonal and polyhedral
+cells, which the adopted text intended but left undetermined.
 
 \medskip
 \noindent\textbf{Scope.}  Version 4 is a \emph{corrections} amendment.  It adds
@@ -1433,16 +1433,23 @@ derivation no longer has to be made independently by each implementer.
     done without; both were already marked as v4 text in the body.
     \textit{Impact:} none to conformant files.
 
-  \item \CLARIFYIV{} \textbf{Polygonal and polyhedral cells are outside this
-    version.}  The adopted text recommends isotropic normalisation ``for general
-    polygonal or polyhedral cells'', but defines no reference element, node layout,
-    principal vertices or degree-of-freedom count for \texttt{NGON\_n} or
-    \texttt{NFACE\_n}, so no conforming file could use them.  v4 states the scope:
-    interpolation is defined for the seven fixed-topology families only, a node
-    keyed by \texttt{NGON\_n}, \texttt{NFACE\_n}, \texttt{MIXED} or \texttt{NODE}
-    must not be written and is rejected on read, and a high-order block cannot
-    cover such a cell (Section~\ref{sec:interpolation-points-scope}).
-    \textit{Impact:} none to files, since no conforming file could contain one.
+  \item \CLARIFYIV{} \textbf{Polygonal and polyhedral cells are defined for the
+    Cartesian modal type.}  The adopted text recommends isotropic normalisation
+    ``for general polygonal or polyhedral cells'', so it intends
+    \texttt{CartesianMonomialsPascal} on \texttt{NGON\_n} and \texttt{NFACE\_n}
+    cells, but it never says which vertices define such a cell's barycentre and
+    extents, how its basis is keyed, or which other types apply.  Two readers could
+    place the barycentre differently and so read different polynomials from the
+    same coefficients.  v4 fixes it
+    (Section~\ref{sec:interpolation-points-scope}): the cell's distinct vertices
+    define the barycentre and extents; the node is keyed by \texttt{NGON\_n} or
+    \texttt{NFACE\_n} with $N_\mathrm{DOFs} = \binom{p+d}{d}(q+1)$; and the
+    parametric types, \texttt{IsoParametric} and \texttt{ElementInterpolation\_t},
+    which need a reference element these cells lack, do not apply to them.  It also
+    states that an interpolation node keyed by \texttt{MIXED} or \texttt{NODE} is
+    invalid.  \textit{Impact:} none to existing files; no released library could
+    write one.  Without it a later amendment would be needed before such cells
+    could be used at all.
 
 \end{enumerate}
 
@@ -1618,10 +1625,12 @@ normalisation of time in the Cartesian modal basis to the parametric slab time
 $\tau$, with the recommended per-axis scale factor set to the half extent used
 by the cited method; (27)~the listing of the serendipity tag table, with
 the triangle and the pyramid added, and of the rule by which a zone binds to its
-family, both already stated in the body; and (28)~the statement that
-interpolation is defined only for the fixed-topology element families, so that
-nodes keyed by \texttt{NGON\_n}, \texttt{NFACE\_n}, \texttt{MIXED} or
-\texttt{NODE} are not written and are rejected on read.  Items~14 and~16 of the amendment
+family, both already stated in the body; and (28)~the definition of
+\texttt{CartesianMonomialsPascal} on \texttt{NGON\_n} and \texttt{NFACE\_n} cells
+--- the barycentre and extents taken over the cell's distinct vertices, the node
+keyed by the cell's own tag, and the parametric types, \texttt{IsoParametric} and
+\texttt{ElementInterpolation\_t} excluded for them --- together with the
+invalidity of interpolation nodes keyed by \texttt{MIXED} or \texttt{NODE}.  Items~14 and~16 of the amendment
 package are explanatory and carry no clause.  The amendment adds no new capability and no node type, and
 its only new enumerators are the \texttt{Null} and \texttt{UserDefined} values of
 clause~(12); clauses~(6) and~(11) change the on-disk layout, (11) alone removes
@@ -2611,6 +2620,10 @@ relevant physical time slab $[T_n, T_{n+1}]$, such that
 $t = T - (T_n + T_{n+1})/2$.
 \end{v2quote}
 
+\vfour{\noindent For a polygonal or polyhedral cell, which has no associated linear
+element, the principal vertices are the cell's distinct vertices
+(Section~\ref{sec:interpolation-points-scope}).}
+
 \vfour{\noindent The temporal monomials do not use $t$ directly.  They use the
 parametric time of the slab,
 \begin{equation}
@@ -2637,9 +2650,10 @@ arrays.  Two normalisations are permitted.
 \begin{equation}
   \xi = x/h^e, \quad \eta = y/h^e, \quad \zeta = z/h^e .
 \end{equation}
-This is appropriate for near-equilateral elements\vfour{, and is the natural choice
-for polygonal or polyhedral cells, for which axis-aligned extents are not
-meaningful; such cells are outside this version (Section~\ref{sec:interpolation-points-scope})}.
+This is appropriate for near-equilateral elements and for general polygonal or
+polyhedral cells, for which axis-aligned extents are not \vfour{always} meaningful.
+\vfour{Which vertices define the barycentre and the extents of such a cell is
+fixed in Section~\ref{sec:interpolation-points-scope}.}
 
 \smallskip\noindent\textit{Per-axis (recommended for stretched elements).}  One scale
 factor per coordinate direction,
@@ -4570,20 +4584,37 @@ are an index-space concept and the field array is a flat degree-of-freedom list 
 and a conforming writer must not emit one.}
 \par}
 
-\vfour{\paragraph{Element types covered.}  This version defines interpolation only for
-the element types that have a reference element and a standard node layout
-(Section~\ref{sec:coord-systems}): the \texttt{BAR}, \texttt{TRI}, \texttt{QUAD},
-\texttt{TETRA}, \texttt{PYRA}, \texttt{PENTA} and \texttt{HEXA} families.
-\texttt{NGON\_n} and \texttt{NFACE\_n} have neither, and nothing here defines their
-principal vertices, their parametric domain or their degree-of-freedom count.
-An \texttt{ElementInterpolation\_t} or \texttt{SolutionInterpolation\_t} keyed by
-\texttt{NGON\_n}, \texttt{NFACE\_n}, \texttt{MIXED} or \texttt{NODE} must not be
-written, and a reader rejects one.  (\texttt{MIXED} is a section type, not an
-element type: a \texttt{MIXED} section's elements are resolved by their own
-tags.)  A high-order block therefore cannot cover a polyhedral or polygonal cell:
-no basis resolves for it, which Section~\ref{sec:ndofs} treats as a missing
-\texttt{SolutionInterpolation\_t}.  High-order data on such cells needs its own
-proposal.}
+\vfour{\paragraph{Element types covered.}  The \texttt{BAR}, \texttt{TRI},
+\texttt{QUAD}, \texttt{TETRA}, \texttt{PYRA}, \texttt{PENTA} and \texttt{HEXA}
+families have a reference element and a standard node layout
+(Section~\ref{sec:coord-systems}), and every interpolation type applies to them.
+
+\noindent\emph{Polygonal and polyhedral cells.}  An \texttt{NGON\_n} element is a
+cell of a zone whose \texttt{CellDimension} is~2, and an \texttt{NFACE\_n}
+element a cell of one whose \texttt{CellDimension} is~3; otherwise they are
+faces and, by the cell rule of Section~\ref{sec:on-disk-layout}, carry no degrees
+of freedom.  They have no reference element, so the parametric types, the
+\texttt{IsoParametric} type and \texttt{ElementInterpolation\_t} do not apply to
+them.  \texttt{CartesianMonomialsPascal} needs no reference element and applies
+in full:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item The \texttt{SolutionInterpolation\_t} is keyed by \texttt{NGON\_n} or
+    \texttt{NFACE\_n} itself, which is its own basic tag, and $N_\mathrm{DOFs} =
+    \binom{p+d}{d}(q+1)$ with $d=2$ or~3 (Section~\ref{sec:ndofs}).
+  \item The principal vertices of Section~\ref{sec:cartesian-modal} are the
+    cell's distinct vertices: the nodes an \texttt{NGON\_n} element lists, or the
+    union of the nodes of the faces an \texttt{NFACE\_n} element lists, each node
+    counted once.  The barycentre $\mathbf{R}^e$ is their arithmetic mean, and the
+    recommended per-axis factor is half their extent along each axis.
+  \item \texttt{CellDimension} must equal \texttt{PhysDim}, as for every
+    \texttt{CartesianMonomialsPascal} basis.
+\end{itemize}
+A \texttt{SolutionInterpolation\_t} keyed by \texttt{NGON\_n} or \texttt{NFACE\_n}
+with any other interpolation type, an \texttt{ElementInterpolation\_t} keyed by
+either, and any interpolation node keyed by \texttt{MIXED} or \texttt{NODE} must
+not be written, and a reader rejects one.  (\texttt{MIXED} is a section type, not
+an element type: a \texttt{MIXED} section's elements are resolved by their own
+tags, and \texttt{NGON\_n} and \texttt{NFACE\_n} never appear inside one.)}
 
 \begin{v4block}
 %% =========================================================================
