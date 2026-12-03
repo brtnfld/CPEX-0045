@@ -2157,8 +2157,8 @@ Correspondingly, a writer \emph{must not} record a distribution name that disagr
 coordinates it writes.  \texttt{cgnscheck} compares the two whenever both are present and
 reports a mismatch: an error under \texttt{cgnscheck -s}, a warning otherwise.
 
-\emph{Design note: the comparison must be permutation-invariant.}  Unlike the standard-lattice
-helper discussed in Section~\ref{sec:impl-spec}, this check does \emph{not} require a canonical
+\emph{Design note: the comparison must be permutation-invariant.}  Unlike a generator of the standard
+node layout, this check does \emph{not} require a canonical
 per-family node \emph{ordering} --- it requires only the 1D root-generation formulas
 (\texttt{GaussLobattoLegendre}, \texttt{GaussLegendre}), tensor-producted independently per
 parametric direction for \texttt{QUAD}/\texttt{HEXA}, or the \texttt{WarpAndBlend} algorithm for
@@ -3716,25 +3716,19 @@ nodes.
 file contains, and that distinction carries information the caller needs: a writer that stores
 \texttt{LagrangeControlPoints} may place them anywhere unisolvent --- Gauss-Lobatto-Legendre,
 for instance (Section~\ref{sec:lagrange-distribution}) --- whereas
-\texttt{IsoParametric} means the equidistant lattice of the standard node layout.  If the read
+\texttt{IsoParametric} means the standard node layout \vfour{of the element type}.  If the read
 call returned synthesised convention points, a reader could no longer tell a file that
 specified its own distribution from one that did not, which is precisely the distinction the
 control-point array exists to record.
 
-The locations themselves are never in doubt: they are the equidistant lattice on the reference
-domain of the element type (Section~\ref{sec:coord-conventions}), traversed in the standard node
-order of Figure~\ref{fig:coord-systems} (Section~\ref{sec:coord-systems}).  Both are normative,
-so a reader can reconstruct the locations from the element type alone, with no further
-information from the file and no ambiguity.
-
-That is not the same as saying the reader is well served.  Reconstructing the lattice means
-tabulating the standard node ordering for every element family and order, which every reader
-implementing the full interpolation machinery would then do independently --- duplicated work
-that a library is better placed to do once.  A convenience helper returning that lattice for a
-given \texttt{ElementType\_t}, alongside the existing element-type queries such as
-\texttt{cg\_element\_lagrange\_interpolation\_size}, is therefore a genuine candidate for
-inclusion rather than a hypothetical one.  It is deliberately left open here: the choice is
-whether to specify it in this amendment or defer it, not whether it would be useful.
+\vfour{The locations are those of the element type's standard element in the SIDS ---
+its node positions on the reference domain (Section~\ref{sec:coord-conventions}) and its
+node order --- which every mesh element of that type already uses.  This standard adds
+nothing to them.  Where the SIDS text and its figures disagree about a position, as they do
+for some face and interior nodes of the degree-4 element types, that is a matter for the
+SIDS, not for this standard; a writer that needs particular positions stores
+\texttt{LagrangeControlPoints}.  A helper returning the standard layout for a given
+\texttt{ElementType\_t} is not part of this standard.}
 
 \paragraph{\vfourmark Why the control-point calls take one array per coordinate.}
 \texttt{cg\_element\_interpolation\_points\_\{read,write\}} and their solution-side
