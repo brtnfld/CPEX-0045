@@ -4074,7 +4074,7 @@ character string.} \\
   cardinality = 0:1
 \end{tabular}
 &
-The array has rank~2, \texttt{Dimension} the fast axis.\newline
+The array has rank~2, \texttt{Dimension$'$} the fast axis.\newline
 \texttt{Dimension$'$} = element \texttt{Dimension} for purely spatial,
 or \texttt{Dimension}+1 for space-time (extra row holds parametric time $\tau$).\newline
 \texttt{NumberOfPoints} = $N_\mathrm{spatial} \times (q+1)$ for space-time. \\
@@ -4578,7 +4578,7 @@ A conforming reader must reject:
     \texttt{CellCenter} with a point set --- the two locations the degree writer
     accepts;}
   \item \vfour{\texttt{GridLocation = InterpolationPoints} on a \texttt{Structured}
-    zone, for which \texttt{DataSize()} likewise defines no length;}  An \vfour{\texttt{InterpolationDegrees} child on a \texttt{Structured} zone is
+    zone, for which \texttt{DataSize()} likewise defines no length;}  \vfour{An \texttt{InterpolationDegrees} child on a \texttt{Structured} zone is
     not rejected: it is ignored, as \texttt{DataSize()} states
     (Section~\ref{sec:flowsolution}), the solution being sized by the other clauses.}
   \item \vfour{an \texttt{InterpolationDegrees} payload that is not \texttt{I4} of rank~1
