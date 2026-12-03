@@ -721,8 +721,10 @@ derivation no longer has to be made independently by each implementer.
     \emph{per-element} basis cardinality, fixed by the element type and the
     degree; it cannot grow with the mesh.  The established accessors for exactly
     this quantity, \texttt{cg\_npe} and \texttt{cg\_npe\_ho}, both return
-    \texttt{int}.  The two Lagrange size functions compute the same
-    cardinality \texttt{cg\_npe\_ho} does, and \texttt{cg\_solution\_monomial\_size}
+    \texttt{int}.  \texttt{cg\_element\_lagrange\_interpolation\_size} returns
+    \texttt{cg\_npe} of the exact tag (8 for \texttt{QUAD\_8}),
+    \texttt{cg\_solution\_lagrange\_interpolation\_size} returns \texttt{cg\_npe\_ho}
+    of the basic tag at degree~$p$ times $q+1$, and \texttt{cg\_solution\_monomial\_size}
     computes $\binom{p+d}{d}(q+1)$ and rejects any value above
     \texttt{INT\_MAX}, so every result is \texttt{int}-bounded before it would be
     widened.  The wider type
@@ -1387,8 +1389,11 @@ derivation no longer has to be made independently by each implementer.
         the sum runs over cells, the interpolation clause applies to
         \texttt{Unstructured} zones only, and the modal count is
         $\binom{p+d}{d}(q+1)$.
-      \item \texttt{LagrangeControlPoints} under \texttt{SolutionInterpolation\_t}
-        is optional, not optional/required, as item~22 already states; the
+      \item In the SIDS declaration of \texttt{SolutionInterpolation\_t},
+        \texttt{LagrangeControlPoints} is marked optional rather than optional/required,
+        because whether it is present depends on the interpolation type: item~22
+        requires it on a \texttt{ParametricLagrange} node, and it is absent on every
+        other type; the
         sentence saying that \texttt{TemporalDegree} defaults to~0 when omitted is
         withdrawn, since the payload must hold exactly three values.
       \item Smaller statements that were wrong as written: Gauss--Lobatto--Legendre
@@ -1725,8 +1730,8 @@ single control point at degree~0, the smaller corrections of quadrature
 accuracy, the edge-serendipity sum, the Warp\&Blend weights and the surface-mesh
 argument, the alignment of the \texttt{InterpolationPoints}
 definition, \texttt{DataSize()} and \texttt{cg\_solution\_monomial\_size} with
-clauses~(1), (15) and~(7), the optionality of \texttt{LagrangeControlPoints} on a
-solution node, and the completion of the File Mapping rows; (26)~the
+clauses~(1), (15) and~(7), the cardinality of \texttt{LagrangeControlPoints} in the
+SIDS declaration of a solution node, and the completion of the File Mapping rows; (26)~the
 normalisation of time in the Cartesian modal basis to the parametric slab time
 $\tau$, with the recommended per-axis scale factor set to the half extent used
 by the cited method; (27)~the listing of the serendipity tag table for every
@@ -2568,7 +2573,7 @@ count as its dimension, and is unisolvent on the corresponding equispaced node s
     (\texttt{PENTA\_15}).
   \item \texttt{PYRA}, edge serendipity, $p=2$ only: with $\zeta = (1+w)/2$, which is
     0 on the base and 1 at the apex,
-    $\mathrm{span}\{u^i v^j \zeta^k (1-\zeta)^{\max(i,j)-i-j} : i+j \le 2 \text{ or }
+    $\mathrm{span}\{u^i v^j \zeta^k (1-\zeta)^{\max(i,j)-i-j} : i,j \ge 0,\ i+j \le 2 \text{ or }
     (i,j) \in \{(1,2),(2,1)\},\ 0 \le k \le 2-\max(i,j)\}$, dimension~13
     (\texttt{PYRA\_13}).  This is the space of the classical 13-node pyramid of
     Bedrosian~\cite{Bedrosian92} and of the incomplete basis of
@@ -2592,8 +2597,11 @@ types --- \texttt{TRI\_9}, \texttt{TRI\_12}, \texttt{TETRA\_16}, \texttt{TETRA\_
 \texttt{PENTA\_66}, \texttt{PYRA\_21}, \texttt{PYRA\_29}, \texttt{PYRA\_P4\_29} and
 \texttt{PYRA\_50} --- but their interpolation cannot be described under this
 standard.  An \texttt{ElementInterpolation\_t} keyed by one of them must not be
-written, and a reader rejects one; and the stored count of a solution node must be
-that of the complete space or of a space listed above.
+written, and a reader rejects one; an \texttt{IsoParametric} solution basis does not
+resolve for an element of one of these types, which therefore has no basis, as for
+a missing \texttt{SolutionInterpolation\_t} (Section~\ref{sec:ndofs}); and the stored
+count of a solution node must be that of the complete space or of a space listed
+above.
 \end{v4block}
 
 \begin{v2quote}
@@ -3000,6 +3008,7 @@ read; both are required of a conforming reader
 The interpolation space for Cartesian modal interpolations follows the same approach as for
 parametric modal interpolation and is based on ordered sets of monomials spanning the standard
 Pascal spaces.  Here these are monomials in the element-local Cartesian coordinates $x, y, z$
+\vfour{--- in the listings below, the normalised coordinates $\xi, \eta, \zeta$ defined above ---}
 and \vfour{the normalised slab time $\tau$ defined above}, rather than coordinates in parametric space and time.  The ordered sets
 of monomials for a purely spatial interpolation are thus given by:
 
@@ -3341,7 +3350,9 @@ $N_\mathrm{DOFs}$ --- for a \texttt{TETRA\_10} cell than for a
 node layout of Section~\ref{sec:coord-systems} applies, exactly as for an absent
 block, and $N_\mathrm{DOFs}$ is \texttt{cg\_npe} of that tag.  \vfour{The \texttt{IsoParametric} solutions of Section~\ref{sec:variable-order}
 rely on this fallback wherever the family has no mesh node for an element's exact
-tag.}
+tag.  The fallback does not apply to the incomplete element types for which
+Section~\ref{sec:incomplete-spaces} defines no space: an \texttt{IsoParametric} basis
+does not resolve for such an element.}
 
 \smallskip\noindent\textbf{(b) \texttt{SpatialDegree} does not select the basis.}
 For \texttt{IsoParametric} the basis is fixed entirely by the resolved mesh node,
@@ -3404,7 +3415,7 @@ which will use the specified order.
 List( Descriptor\_t Descriptor1 ... DescriptorN );            \textrm{(o)}\\
 GridLocation\_t GridLocation ;                                 \textrm{(o/d)}\\
 \textcolor{red}{IndexArray\_t InterpolationDegrees ;}      \textrm{(o/d)} \quad \textrm{/* \vfour{int, rank~1, [2] = [SpatialDegree, TemporalDegree]} */}\\
-\vfour{UserDefinedData\_t InterpolationMetadata :=}                \textrm{(o)}\\
+\vfour{UserDefinedData\_t InterpolationMetadata := \{}                \textrm{(o)}\\
 \quad\vfour{DataArray\_t$<$R8, 1|2, [NumElements] or [PhysDim,NumElements]$>$}\\
 \quad\quad\vfour{CharacteristicLength ;}                           \textrm{\vfour{(r)}}\\
 \vfour{\} ;}\\
@@ -3576,6 +3587,9 @@ ierr = cg\_solution\_lagrange\_interpolation\_count(fn, bn, fam, ElementType\_t 
 \vfour{\texttt{dim}} & \vfour{Output: parametric dimension of the element type} \\
 \vfour{\texttt{basic}} & \vfour{Output: the basic (linear) type of the family of
   \texttt{t}, e.g.\ \texttt{TETRA\_4} for \texttt{TETRA\_35}} \\
+\vfour{\texttt{npe}} & \vfour{Output: the number of nodes \texttt{cg\_npe\_ho} returns} \\
+\vfour{\texttt{d}} & \vfour{A \texttt{ControlPointDistribution\_t} value, whose name
+  \texttt{cg\_ControlPointDistributionName} returns} \\
 \bottomrule
 \end{tabular}
 \caption{Input/output parameters for helper functions.}
@@ -3799,9 +3813,10 @@ having been fixed at creation.}}
 \texttt{fn}   & CGNS file index number & in \\
 \texttt{bn}   & Base index number & in \\
 \texttt{zn}   & Zone index number & in \\
-\texttt{sn}   & Solution block index number & in \\
-\texttt{ptype}& Point set type (\texttt{PointRange} or \texttt{PointList}) & out \\
-\texttt{npnts}& Number of points in the point set & out \\
+\texttt{sn}   & Solution block index number\vfour{; returned by \texttt{cg\_sol\_ptset\_write}} & \vfour{in/out} \\
+\vfour{\texttt{name}} & \vfour{Solution node name, at most 32 characters} & \vfour{in} \\
+\texttt{ptype}& Point set type (\texttt{PointRange} or \texttt{PointList}) & \vfour{in/out} \\
+\texttt{npnts}& Number of points in the point set & \vfour{in/out} \\
 \texttt{pnts} & Point set data & in/out \\
 \texttt{loc}  & Grid location (\texttt{InterpolationPoints} for high-order; both uniform and variable-order) & in \\
 \texttt{spatialDegree}  & Spatial interpolation degree & in/out \\
@@ -4563,7 +4578,13 @@ A conforming reader must reject:
     \texttt{CellCenter} with a point set --- the two locations the degree writer
     accepts;}
   \item \vfour{\texttt{GridLocation = InterpolationPoints} on a \texttt{Structured}
-    zone, for which \texttt{DataSize()} likewise defines no length;}
+    zone, for which \texttt{DataSize()} likewise defines no length;}  An \vfour{\texttt{InterpolationDegrees} child on a \texttt{Structured} zone is
+    not rejected: it is ignored, as \texttt{DataSize()} states
+    (Section~\ref{sec:flowsolution}), the solution being sized by the other clauses.}
+  \item \vfour{an \texttt{InterpolationDegrees} payload that is not \texttt{I4} of rank~1
+    and length~2, or whose degrees lie outside the representable range of
+    Section~\ref{sec:impl-spec}, and likewise a \texttt{SolutionInterpolation\_t}
+    payload whose degrees lie outside that range;}
   \item \vfour{a \texttt{DiscreteData\_t} or \texttt{ZoneSubRegion\_t} with
     \texttt{GridLocation = InterpolationPoints}
     (Section~\ref{sec:interpolation-points-scope}).}
