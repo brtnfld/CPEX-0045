@@ -4584,7 +4584,8 @@ are an index-space concept and the field array is a flat degree-of-freedom list 
 and a conforming writer must not emit one.}
 \par}
 
-\vfour{\paragraph{Element types covered.}  The \texttt{BAR}, \texttt{TRI},
+\begin{v4block}
+\paragraph{\vfourmark Element types covered.}  The \texttt{BAR}, \texttt{TRI},
 \texttt{QUAD}, \texttt{TETRA}, \texttt{PYRA}, \texttt{PENTA} and \texttt{HEXA}
 families have a reference element and a standard node layout
 (Section~\ref{sec:coord-systems}), and every interpolation type applies to them.
@@ -4614,7 +4615,8 @@ with any other interpolation type, an \texttt{ElementInterpolation\_t} keyed by
 either, and any interpolation node keyed by \texttt{MIXED} or \texttt{NODE} must
 not be written, and a reader rejects one.  (\texttt{MIXED} is a section type, not
 an element type: a \texttt{MIXED} section's elements are resolved by their own
-tags, and \texttt{NGON\_n} and \texttt{NFACE\_n} never appear inside one.)}
+tags, and \texttt{NGON\_n} and \texttt{NFACE\_n} never appear inside one.)
+\end{v4block}
 
 \begin{v4block}
 %% =========================================================================
