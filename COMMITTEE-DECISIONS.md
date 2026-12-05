@@ -35,9 +35,10 @@ independently reasoned answer.
 
 ## A. Open decisions
 
-*None currently open — D-01 through D-04 were settled at the 2026-08-04 Steering Committee
-meeting and have moved to section D. See the
-[meeting minutes](https://github.com/CGNS/CGNS/wiki/2026#2026-08-04).*
+*None open. D-01 through D-04 were settled at the 2026-08-04 Steering Committee meeting
+(section D). The three questions raised by the 2026-12-05 technical review were researched
+and decided in the draft; they are recorded as C-14 to C-16 and go to the vote as v4 items
+34 and 35 and as part of item 33.*
 
 ---
 
@@ -432,6 +433,66 @@ the warp vanishes (computed displacement 1.4×10⁻¹⁷ with α = 1.4152). The 
 the ambiguity reaches geometric degree 4, `TRI_15` and `TETRA_35`.
 
 ---
+
+### C-14 — The Cartesian modal origin may be recorded (`ExpansionOrigin`) — v4 item 34
+
+**Decision.** An optional `R8` array `ExpansionOrigin`, shape `[PhysDim, |E|]`, in
+`InterpolationMetadata`. Present: it is the origin and a reader must use it. Absent: the
+vertex mean of the principal vertices applies, so existing files keep their meaning. No
+dedicated API: written and read with the existing `cg_array_*` / `cgp_array_*` calls.
+
+**Basis.** The Taylor-basis DG method the type is built for (Luo, Baum & Löhner 2008) and
+k-exact finite-volume reconstruction expand about the cell centroid. The centroid equals the
+vertex mean only on straight-sided simplices and parallelograms (bi-unit pyramid: vertex mean
+w = −0.6, centroid w = −0.5). At degree 1 the constant coefficient is the cell mean only with
+the centroid as origin. The standard already applies "recorded, not recomputed" to the scale
+factors; this applies it to the origin.
+
+### C-15 — The time slab of a space-time solution is recorded (`TimeSlab`) — v4 item 35
+
+**Decision.** An `R8` array `TimeSlab`, length 2, `[T_n, T_{n+1}]` with `T_n < T_{n+1}`, in
+`InterpolationMetadata`; required when `TemporalDegree > 0`, absent otherwise. Where the
+solution is named in `FlowSolutionPointers`, that step's `TimeValues` entry must lie within
+the slab. Two accessors.
+
+**Basis.** SIDS §11: `BaseIterativeData_t` holds one `TimeValues` entry per step and
+`FlowSolutionPointers` ties one solution to one step; nothing associates a solution with an
+interval, the SIDS does not say whether a step's time starts or ends one, and a file need
+not carry `BaseIterativeData_t`. Without the slab the temporal degrees of freedom cannot be
+placed in physical time. No released library can write `TemporalDegree > 0`.
+
+**Consequence of C-14 and C-15.** The container admits exactly the three `DataArray_t`
+children the standard names, and is present when at least one of them is.
+
+### C-16 — The incomplete simplex, prism and pyramid types get no space — v4 item 33
+
+**Decision.** Confirmed as drafted. `TRI_9`, `TRI_12`, `TETRA_16/22/34`,
+`PENTA_24/33/38/66` and `PYRA_21/29/P4_29/50` remain mesh element types; no
+`ElementInterpolation_t` and no `IsoParametric` resolution is defined for them.
+
+**Basis.** SIDS §3.3 defines these types by node count and position only. Gmsh
+(`pointsGenerators.cpp`, `gmshGenerateMonomialsTriangle(order, serendip=true)`) uses for the
+9-node triangle the cubics without `uv`, a space that does not contain the quadratics; the
+textbook (Zienkiewicz) 9-node triangle is a different space that does. Two conventions in
+use disagree on the same nodes, so no definition here would match existing data.
+
+### Sources and what is still unverified
+
+Read: local SIDS at `/Users/brtnfld/packages/cgns.github.io` and
+[cgns.org/standard.html](https://cgns.org/standard.html) (§3 Conventions, §7.7
+`FlowSolution_t`, §11 Time-dependent flow);
+[Gmsh `pointsGenerators.cpp`](https://raw.githubusercontent.com/live-clones/gmsh/master/src/numeric/pointsGenerators.cpp).
+
+**Papers not accessible on 2026-12-05 — to verify when they are:**
+- Luo, Baum & Löhner, JCP 227 (2008) 8875–8893. The centroid expansion point is taken from
+  the abstract and from citing papers, not the full text. The spec's "eq. 16" attribution of
+  the half-extent factor `Δx = (x_max − x_min)/2` is unchecked.
+- Kuzmin, arXiv 2004.03521. Title confirmed against arXiv; the journal volume and pages in
+  the bibliography are unchecked.
+- Bedrosian (1992). The 13-node pyramid space was verified to be unisolvent and to contain
+  P2, but not compared against the paper's own shape functions.
+
+A `TODO(verify)` comment marks the first two in the `.tex` bibliography.
 
 ## Naming note
 
