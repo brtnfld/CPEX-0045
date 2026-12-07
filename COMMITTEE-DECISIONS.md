@@ -492,9 +492,14 @@ Read: local SIDS at `/Users/brtnfld/packages/cgns.github.io` and
   `max |e_k·(x − y)|`, not the half extent; the spec now attributes the two separately.
   The bibliography cites the arXiv preprint, which is the version read.
 
-**Still to check:**
-- Bedrosian (1992). The 13-node pyramid space was verified to be unisolvent and to contain
-  P2, but not compared against the paper's own shape functions.
+**Bedrosian (1992), checked on 2026-12-06 through a published transcription, not the paper:**
+- libMesh's `PYRAMID13` shape functions (`src/fe/fe_lagrange_shape_3D.C`), which cite
+  Bedrosian, IJNME 35, pp. 95–108, span exactly the spec's 13-dimensional `PYRA` space
+  (each set lies in the span of the other to 1e-15 at 4000 points), and contain P2.
+- VTK's `vtkQuadraticPyramid` functions, polynomial in collapsed coordinates, span a
+  different space that does not contain P2. The spec follows Bedrosian and says so.
+- The paper itself has still not been read; the page range in the bibliography (95–108)
+  is taken from libMesh's citation.
 
 ## Naming note
 

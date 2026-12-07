@@ -2635,7 +2635,11 @@ count as its dimension, and is unisolvent on the corresponding equispaced node s
     (i,j) \in \{(1,2),(2,1)\},\ 0 \le k \le 2-\max(i,j)\}$, dimension~13
     (\texttt{PYRA\_13}).  This is the space of the classical 13-node pyramid of
     Bedrosian~\cite{Bedrosian92} and of the incomplete basis of
-    Bergot--Cohen--Durufl\'e~\cite{BCD10}; it contains $\mathcal{P}_2$.
+    Bergot--Cohen--Durufl\'e~\cite{BCD10}; it contains $\mathcal{P}_2$.  The 13-node
+    pyramid whose shape functions are polynomials in the collapsed coordinates
+    $\bigl(u/(1-\zeta),\, v/(1-\zeta),\, w\bigr)$, as obtained by degenerating
+    \texttt{HEXA\_20}, spans a different space, which does not contain
+    $\mathcal{P}_2$, and is not this one.
 \end{itemize}
 For $p \le 3$ the \texttt{QUAD} and \texttt{HEXA} edge spaces are the serendipity
 spaces $\mathcal{S}_p$ of Arnold and Awanou~\cite{ArnoldAwanou11}, and so the spaces
@@ -5555,7 +5559,8 @@ solution at physical time~2 and the value at $\tau=+1$ that at time~3.}
   G.\ Bedrosian,
   ``Shape functions and integration formulas for three-dimensional finite element
   analysis'',
-  \textit{International Journal for Numerical Methods in Engineering}, vol.~35, 1992.
+  \textit{International Journal for Numerical Methods in Engineering}, vol.~35,
+  pp.~95--108, 1992.
   \href{https://doi.org/10.1002/nme.1620350106}{doi:10.1002/nme.1620350106}
 
 \bibitem{BCD10}
