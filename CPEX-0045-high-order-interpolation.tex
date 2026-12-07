@@ -1545,6 +1545,19 @@ derivation no longer has to be made independently by each implementer.
         unsuited to mesh nodes, not as rarely used; and the two Taylor-basis sources
         are attributed separately, \cite{LuoBaumLohner08} using the half extent and
         \cite{Kuzmin20} the full extent, the latter cited as the arXiv preprint.
+      \item \emph{Corrections from an audit of the reference implementation against
+        this text, 2026-12-06}: the distribution comparison is made where the checker
+        can generate the named family for the stored set and is otherwise reported as
+        not performed, and is permutation-invariant, so a permuted list is not among
+        the errors it finds (Section~\ref{sec:lagrange-distribution}); the factors of
+        \texttt{CharacteristicLength} are examined when read, its shape when the file
+        is opened; the degree rejections distinguish the cap, the count of a modal
+        node and the count of a resolved basis (Section~\ref{sec:validation}); a
+        \texttt{ParametricLagrange} solution node without points arises in a file
+        open for modification; \texttt{InterpolationPoints} is rejected on write
+        under every node but \texttt{FlowSolution\_t}; and a reader meeting a
+        \texttt{Rind\_t} under that location reports it without validating lengths
+        (Section~\ref{sec:interpolation-points-scope}).
       \item \emph{The body states the standard only}: comparison with earlier versions,
         quoted v2 passages whose rules were superseded (\texttt{CellCenter},
         \texttt{SpatialOrder}, \texttt{InterpolationName}) and reports of what the
@@ -1830,7 +1843,7 @@ the body states that no other clause lists, as set out in item~32 --- the
 a node may carry, the further reader rejections, point-set indices, the API modes,
 argument directions, error cases and Fortran argument mapping, the rules of the
 Parallel I/O section, the compliance-test corrections, the
-corrections of the 2026-12-05 review, and the withdrawal of the
+corrections of the 2026-12-05 review and of the 2026-12-06 audit, and the withdrawal of the
 prism enumeration order --- the worked example being informative; and (30)~the
 definition of the incomplete Lagrange spaces --- edge serendipity on \texttt{QUAD}
 and \texttt{HEXA} and face serendipity on \texttt{HEXA} at every degree, and edge
@@ -2134,8 +2147,9 @@ Recording it is nonetheless recommended, for three reasons:
     family lets a reader regenerate the nodes at its own working precision instead of
     inheriting the writer's rounding.
   \item \textbf{Validation.} \texttt{cgnscheck} can compare the stored coordinates against
-    the named family and so flag writer errors --- a permuted point list, or a
-    $[0,1]$-versus-$[-1,1]$ domain convention --- that are otherwise invisible.
+    the named family and so flag writer errors --- a
+    $[0,1]$-versus-$[-1,1]$ domain convention, or points of another family ---
+    that are otherwise invisible.
 \end{itemize}
 
 \paragraph{Recommended attribute: \vfour{\texttt{ControlPointDistribution\_t}}.}
@@ -2226,7 +2240,8 @@ recorded data wins over anything derivable, so that reconstruction never depends
 and reader agreeing on a computation.
 
 Correspondingly, a writer \emph{must not} record a distribution name that disagrees with the
-coordinates it writes.  \texttt{cgnscheck} compares the two whenever both are present and
+coordinates it writes.  \texttt{cgnscheck} compares the two \vfour{wherever it can generate
+the named family for the stored set (Section~\ref{sec:wb-determinacy})} and
 reports a mismatch: an error under \texttt{cgnscheck -s}, a warning otherwise.
 
 \emph{Design note: the comparison must be permutation-invariant.}  Unlike a generator of the standard
@@ -2301,6 +2316,10 @@ file matches, and one of them would report an error.
 that does not generate a named family --- \texttt{WarpAndBlend} in particular
 requires a specific construction, not merely a root-finder --- \emph{must} report
 the comparison as \emph{not performed} and \emph{must not} report a mismatch.
+The same holds for a stored set the implementation does not generate: an incomplete
+set, the set of a space-time node, or a degree beyond the reach of its generator.
+At degree~0 there is nothing to compare, a single point being legal wherever it
+lies, and no comparison is reported.
 Silence about an unperformed check is a gap; reporting it as a disagreement is a
 false accusation against a conformant file, and the coordinates are authoritative
 in any case.
@@ -4636,7 +4655,8 @@ A conforming reader must reject:
   \item \texttt{CharacteristicLength} children whose data type is not \texttt{R8}, whose
     array rank is neither~1 nor~2, whose \texttt{nscale} (rank-2 only) is neither~1 nor
     \texttt{PhysDim}, whose element count disagrees with the block, or which contain a
-    non-positive factor;
+    non-positive factor\vfour{, the factors being examined when they are read and the other
+    conditions when the file is opened};
   \item \vfour{a \texttt{CharacteristicLength} \texttt{DataArray\_t} appearing directly
     under a \texttt{FlowSolution\_t} that carries \texttt{InterpolationDegrees},
     rather than under \texttt{InterpolationMetadata}, which would
@@ -4668,9 +4688,13 @@ A conforming reader must reject:
     not rejected: it is ignored, as \texttt{DataSize()} states
     (Section~\ref{sec:flowsolution}), the solution being sized by the other clauses.}
   \item \vfour{an \texttt{InterpolationDegrees} payload that is not \texttt{I4} of rank~1
-    and length~2, or whose degrees lie outside the representable range of
-    Section~\ref{sec:impl-spec}, and likewise a \texttt{SolutionInterpolation\_t}
-    payload whose degrees lie outside that range;}
+    and length~2; a degree, in that payload or in a \texttt{SolutionInterpolation\_t}
+    payload, outside the cap of Section~\ref{sec:impl-spec}; a modal
+    \texttt{SolutionInterpolation\_t} whose degree-of-freedom count is not
+    representable; and a \texttt{FlowSolution\_t} whose resolved basis has a count
+    that is not representable.  The count belonging to an
+    \texttt{InterpolationDegrees} pair is not defined until its basis is resolved,
+    so the pair alone is tested against the cap only;}
   \item \vfour{a \texttt{DiscreteData\_t} or \texttt{ZoneSubRegion\_t} with
     \texttt{GridLocation = InterpolationPoints}
     (Section~\ref{sec:interpolation-points-scope}).}
@@ -4737,7 +4761,8 @@ adopting the named family's nodes.
     continuous mesh can use them.}
   \item A writer must not record a \vfour{\texttt{ControlPointDistribution}} whose family
     nodes disagree with the \texttt{LagrangeControlPoints} coordinates written on the same
-    node.  \texttt{cgnscheck} compares the two whenever both are present and reports a
+    node.  \texttt{cgnscheck} compares the two \vfour{wherever it can generate the named
+    family for the stored set} and reports a
     mismatch --- an error under \texttt{cgnscheck -s}, a warning otherwise.  Because the
     coordinates are authoritative (Section~\ref{sec:lagrange-distribution}), the remedy is to
     correct or omit the name, never to alter the coordinates to match it.
@@ -4769,7 +4794,7 @@ adopting the named family's nodes.
   \texttt{cg\_solution\_interpolation\_points\_read} when the corresponding node has no
   \texttt{LagrangeControlPoints} child (i.e.\ the interpolation type is \texttt{IsoParametric}
   or modal\vfour{, or a \texttt{ParametricLagrange} solution node whose points have not
-  yet been written, which arises only in a file open for writing}).
+  yet been written, which arises only in a file open for modification}).
   \vfour{For an \texttt{IsoParametric} \texttt{SolutionInterpolation\_t} the solution call
   instead resolves the reference (Section~\ref{sec:isoparam-resolution}): \texttt{CG\_OK}
   with the mesh node's points when exactly one \texttt{ElementInterpolation\_t} shares the
@@ -4864,7 +4889,7 @@ value is accepted --- which is precisely why conformance is the writer's respons
 \texttt{GridLocation\_t = InterpolationPoints} is valid only on \texttt{FlowSolution\_t} nodes.
 \texttt{ArbitraryGridMotion\_t}, \texttt{DiscreteData\_t} \vfour{and
 \texttt{ZoneSubRegion\_t}} nodes must not use this location.  \vfour{It is rejected on \texttt{DiscreteData\_t} and \texttt{ZoneSubRegion\_t} both on
-write and on read.}
+write and on read, and on write under every other node, a \texttt{BC\_t} included.}
 \vfour{The sizing chain
 of Section~\ref{sec:ndofs} begins at \texttt{InterpolationDegrees}, which this
 standard places on \texttt{FlowSolution\_t}; neither of the other two nodes
@@ -4879,7 +4904,9 @@ element list, which such a zone does not have, and \texttt{InterpolationDegrees}
 recognised only for \texttt{Unstructured} zones (Section~\ref{sec:on-disk-layout}).
 \texttt{Rind\_t} has no defined meaning under this location either --- rind planes
 are an index-space concept and the field array is a flat degree-of-freedom list ---
-and a conforming writer must not emit one.}
+and a conforming writer must not emit one.  A reader that meets one does not reject
+the file: it reports the node and does not validate the field lengths of that
+solution.}
 \par}
 
 \begin{v4block}
