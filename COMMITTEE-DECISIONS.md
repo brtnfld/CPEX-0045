@@ -501,6 +501,16 @@ Read: local SIDS at `/Users/brtnfld/packages/cgns.github.io` and
 - The paper itself has still not been read; the page range in the bibliography (95–108)
   is taken from libMesh's citation.
 
+**Complete pyramid space (BCD10), checked on 2026-12-07 through the authors' own restatement:**
+- Bergot & Duruflé, "Approximation of H(div) with high-order optimal finite elements for
+  pyramids, prisms and hexahedra" (author's copy, math.u-bordeaux.fr/~durufle), citing
+  BCD10 for the continuous space: `B_r = P_r(x,y,z) ⊕ Σ_{k=0}^{r−1} P_k(x,y) (xy/(1−z))^r−k`,
+  on the cube `[−1,1]² × [0,1]` `span{x̃^i ỹ^j (1−z̃)^k : 0 ≤ i,j ≤ k ≤ r}` with
+  `x̂ = x̃(1−z̃)`, `ŷ = ỹ(1−z̃)`. The spec's `sec:pyramid-space` states exactly this, and
+  the reference evaluator (`src/tests/ho_basis_eval.h`) builds it and finds it
+  unisolvent on the equispaced pyramid lattice for p = 1..4 (5/14/30/55 points).
+- BCD10 itself has not been read.
+
 ## Naming note
 
 Entries below use `LagrangeControlPointDistribution_t`, the name in force when
