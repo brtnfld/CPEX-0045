@@ -1541,8 +1541,10 @@ derivation no longer has to be made independently by each implementer.
         (Section~\ref{sec:validation}); the Lagrange solution size helper returns the
         complete-space count (Section~\ref{sec:helpers}); the node counts of
         Section~\ref{sec:serendipity-tags} are distinguished from the spaces of
-        Section~\ref{sec:incomplete-spaces}; and \texttt{GaussLegendre} is described as
-        unsuited to mesh nodes, not as rarely used.
+        Section~\ref{sec:incomplete-spaces}; \texttt{GaussLegendre} is described as
+        unsuited to mesh nodes, not as rarely used; and the two Taylor-basis sources
+        are attributed separately, \cite{LuoBaumLohner08} using the half extent and
+        \cite{Kuzmin20} the full extent, the latter cited as the arXiv preprint.
       \item \emph{The body states the standard only}: comparison with earlier versions,
         quoted v2 passages whose rules were superseded (\texttt{CellCenter},
         \texttt{SpatialOrder}, \texttt{InterpolationName}) and reports of what the
@@ -2907,8 +2909,9 @@ choice is \vfour{half} the extent of the element along each axis,
 - \mathbf{R}_j^e)|$ over the principal vertices, as in~\cite[eq.~16]{LuoBaumLohner08}.  It gives
 the element a normalised width of~2 along each axis --- $[-1,1]$ when the barycentre
 lies mid-extent, shifted otherwise --- the interval on which
-Section~\ref{sec:modal-order-ceiling} measures conditioning; the full extent would
-map it onto $[-\tfrac12,\tfrac12]$, where the mass matrix is worse conditioned by
+Section~\ref{sec:modal-order-ceiling} measures conditioning.  The full extent, which
+\cite[eq.~5]{Kuzmin20} uses at degree~1, maps it onto $[-\tfrac12,\tfrac12]$, where
+the mass matrix is worse conditioned by
 a factor that grows with $p$ (about~$3^p$, and at most~$4^p$).}
 It is what keeps the modal mass matrix well conditioned on high-aspect-ratio cells such
 as those used in wall-resolved boundary layers: under a single isotropic $h^e$ dominated
@@ -5573,10 +5576,6 @@ solution at physical time~2 and the value at $\tau=+1$ that at time~3.}
   Springer Texts in Applied Mathematics, vol.~54, Springer, 2008.
   \href{https://doi.org/10.1007/978-0-387-72067-8}{doi:10.1007/978-0-387-72067-8}
 
-%% TODO(verify): the full text of LuoBaumLohner08 and the journal details of Kuzmin20
-%% were not accessible when this draft was reviewed (2026-12-05).  Still to check
-%% against the published papers: the "eq. 16" attribution of the half-extent factor,
-%% the centroid as expansion point, and the Kuzmin volume/pages.
 \bibitem{LuoBaumLohner08}
   H.\ Luo, J.\ D.\ Baum, and R.\ L\"ohner,
   ``A discontinuous Galerkin method based on a Taylor basis for the compressible
@@ -5588,7 +5587,7 @@ solution at physical time~2 and the value at $\tau=+1$ that at time~3.}
   D.\ Kuzmin,
   ``Entropy stabilization and property-preserving limiters for discontinuous
   Galerkin discretizations of nonlinear hyperbolic equations'',
-  \textit{Journal of Numerical Mathematics}, vol.~29, no.~4, pp.~307--322, 2021.
+  preprint, 2020.
   \href{https://arxiv.org/abs/2004.03521}{arXiv:2004.03521}
 
 \bibitem{Mathex}

@@ -483,16 +483,18 @@ Read: local SIDS at `/Users/brtnfld/packages/cgns.github.io` and
 `FlowSolution_t`, §11 Time-dependent flow);
 [Gmsh `pointsGenerators.cpp`](https://raw.githubusercontent.com/live-clones/gmsh/master/src/numeric/pointsGenerators.cpp).
 
-**Papers not accessible on 2026-12-05 — to verify when they are:**
-- Luo, Baum & Löhner, JCP 227 (2008) 8875–8893. The centroid expansion point is taken from
-  the abstract and from citing papers, not the full text. The spec's "eq. 16" attribution of
-  the half-extent factor `Δx = (x_max − x_min)/2` is unchecked.
-- Kuzmin, arXiv 2004.03521. Title confirmed against arXiv; the journal volume and pages in
-  the bibliography are unchecked.
+**Papers checked against full text on 2026-12-06:**
+- Luo, Baum & Löhner, JCP 227 (2008) 8875–8893. Confirmed: the expansion is about the cell
+  centroid (§2, eqs. 10–11), and eq. 16 normalises by `Δx = 0.5 (x_max − x_min)`, the half
+  extent, "to improve the conditioning of the system matrix".
+- Kuzmin, arXiv 2004.03521v1. Confirmed: a P1 Taylor basis about the centroid with a
+  per-direction factor (eq. 5). The factor is the **full** extent
+  `max |e_k·(x − y)|`, not the half extent; the spec now attributes the two separately.
+  The bibliography cites the arXiv preprint, which is the version read.
+
+**Still to check:**
 - Bedrosian (1992). The 13-node pyramid space was verified to be unisolvent and to contain
   P2, but not compared against the paper's own shape functions.
-
-A `TODO(verify)` comment marks the first two in the `.tex` bibliography.
 
 ## Naming note
 
