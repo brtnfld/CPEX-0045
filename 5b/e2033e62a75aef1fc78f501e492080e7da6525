@@ -1,0 +1,19 @@
+CPEX-0045-high-order-interpolation.tex
+  s_5eff0a99215780::t_d70d821b83a2b1 1566-1569,2535,2737-2748
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5be2033e62a75aef1fc78f501e492080e7da6525",
+  "prompts": {},
+  "sessions": {
+    "s_5eff0a99215780": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5bfe7c28-a945-4e10-bd83-aae8640863cc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "M. Scot Breitenfeld <brtnfld@hdfgroup.org>"
+    }
+  }
+}
