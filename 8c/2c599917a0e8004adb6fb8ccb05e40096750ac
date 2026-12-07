@@ -1,0 +1,23 @@
+CPEX-0045-high-order-interpolation.tex
+  s_5eff0a99215780::t_aa1802181adfa9 2638-2642
+  s_5eff0a99215780::t_75320d7bdb630c 5562-5563
+COMMITTEE-DECISIONS.md
+  s_5eff0a99215780::t_aa1802181adfa9 495-500
+  s_5eff0a99215780::t_75320d7bdb630c 501-502
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8c2c599917a0e8004adb6fb8ccb05e40096750ac",
+  "prompts": {},
+  "sessions": {
+    "s_5eff0a99215780": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5bfe7c28-a945-4e10-bd83-aae8640863cc",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "M. Scot Breitenfeld <brtnfld@hdfgroup.org>"
+    }
+  }
+}
