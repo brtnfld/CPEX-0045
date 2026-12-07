@@ -1563,6 +1563,10 @@ derivation no longer has to be made independently by each implementer.
         \texttt{SpatialOrder}, \texttt{InterpolationName}) and reports of what the
         reference implementation does are removed from the body or recast as rules.
         No rule changes.
+      \item \emph{Complete pyramid space} (Section~\ref{sec:pyramid-space}): the
+        adopted text gives the space only by citation~\cite{BCD10}; it is written out,
+        in the form the \texttt{PYRA\_13} space already uses, with its value at the
+        apex.  The two forms span the same space.  No rule changes.
       \item \emph{Prism ordering}: the adopted statement that control points of a
         \texttt{PENTA} are enumerated with $w$ varying slowest is withdrawn.  No
         implementation does so, and it contradicts the rule that a mesh node lists the
@@ -2528,7 +2532,7 @@ Tetra   & \texttt{TETRA\_4} & $\Pthp(u,v,w)$, $N=\frac{(p+1)(p+2)(p+3)}{6}$
                              & & \\
 Prism   & \texttt{PENTA\_6} & $\Ptp(u,v)\otimes\Lsp(w)$, $N=\frac{(p+1)^2(p+2)}{2}$
                              & & \\
-Pyramid & \texttt{PYRA\_5}  & see~\cite{BCD10} & & \\
+Pyramid & \texttt{PYRA\_5}  & \vfour{$\mathcal{B}_p$, Section~\ref{sec:pyramid-space}; }see~\cite{BCD10} & & \\
 \bottomrule
 \end{tabular}
 \captionof{table}{Lagrange functional spaces per element and interpolation type.  The base type and
@@ -2730,7 +2734,18 @@ no order for the control points.  They are stored in the order
 Section~\ref{sec:on-disk-layout} defines, as for every other element, and a mesh node
 lists the principal vertices first (Section~\ref{sec:element-interpolation}).
 
-\paragraph{Pyramid (\texttt{PYRA\_5}) cardinality.}
+\paragraph{\vfourmark Pyramid (\texttt{PYRA\_5}) space and cardinality.}
+\label{sec:pyramid-space}
+\vfour{With $\zeta = (1+w)/2$, which is 0 on the base and 1 at the apex, the complete
+pyramid space at degree~$p$ is
+$\mathcal{B}_p = \mathrm{span}\{u^i v^j (1-\zeta)^{k-i-j} : 0 \le i,j \le k \le p\}$,
+each function taking at the apex its limit there, which is 1 for $i=j=k=0$ and 0
+otherwise.  The members with $i+j>k$ are rational, and bounded on the pyramid because
+$|u|,|v| \le 1-\zeta$.  This is the space of Bergot--Cohen--Durufl\'e~\cite{BCD10},
+who write it $\mathcal{P}_p \oplus \sum_{m=0}^{p-1}
+\bigl(uv/(1-\zeta)\bigr)^{p-m}\mathcal{P}_m(u,v)$; it contains $\mathcal{P}_p$, and
+the \texttt{PYRA\_13} space of Section~\ref{sec:incomplete-spaces} is $\mathcal{B}_2$
+without its member $u^2v^2/(1-\zeta)^2$.}
 Following Bergot--Cohen--Durufl\'e~\cite{BCD10}, the cardinality of the pyramid functional space
 at order $p$ is
 \begin{equation}
